@@ -3493,3 +3493,67 @@ footer .developer-credit {
   .process-scene-copy { padding: 6px 12px 12px; }
   .process-scene-art > svg { max-height: 155px; }
 }
+
+/* Keep one visual beside the task; on phones switch views without unmounting drafts. */
+.operation-summary, .operation-guidance {
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.operation-summary > summary, .operation-guidance > summary {
+  padding: 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.operation-summary .stats { margin: 0; padding: 10px; }
+.operation-summary .training-summary { margin: 0; padding: 10px; }
+.operation-desk-nav {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 6px;
+  background: #f7f8f3;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.operation-desk-nav button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: #194c3c;
+  font-size: 12px;
+}
+.operation-desk-nav button[aria-pressed="true"] { background: #194c3c; color: #fff; }
+.operation-desk .operation-desk-task-button { display: none; }
+.operation-desk .compact-operation-grid { grid-template-columns: minmax(0, 1fr) minmax(340px, 46%); }
+.operation-desk .operation-map-column { position: sticky; top: 12px; }
+.operation-desk [hidden] { display: none !important; }
+.operation-desk .operation-control-column { max-height: none; overflow: visible; padding-right: 0; }
+.operation-desk .process-scene { margin-bottom: 0; }
+.operation-desk .process-scene-art > svg { max-height: 170px; }
+.operation-desk .process-scene-expanded .process-scene-art > svg { max-height: 300px; }
+.operation-desk .process-record { margin-block: 10px; padding: 12px; }
+.operation-desk .process-record fieldset { gap: 10px; margin: 10px 0; }
+.operation-desk .process-record h3 { margin: 5px 0; }
+.operation-desk .process-record p { margin-block: 8px; }
+.operation-desk .operation-checklist > .primary {
+  position: sticky;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 15;
+  min-height: 44px;
+  box-shadow: 0 3px 14px #18392f26;
+}
+@media (max-width: 1000px) {
+  .operation-desk-nav { position: sticky; top: 0; z-index: 30; }
+  .operation-desk-nav button { flex: 1; padding: 8px 6px; }
+  .operation-desk .operation-desk-task-button { display: block; }
+  .operation-desk .operation-map-column { position: static; margin: 0; padding: 0; }
+  .operation-desk-etapa .operation-map-column { display: none; }
+  .operation-desk-cena .operation-control-column,
+  .operation-desk-mapa .operation-control-column { display: none; }
+}

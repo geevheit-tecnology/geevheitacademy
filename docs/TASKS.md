@@ -104,3 +104,16 @@ A exclusão no painel remove o cadastro operacional e bloqueia treinamentos/novo
 As cenas são ilustrações educativas, não reproduções fotográficas nem comprovação de execução da etapa. A conferência permanece nos controles existentes. Alterações locais, sem publicação e sem gravações no Firebase. QA visual isolada reproduzível: `npm run dev -- --port 5178` e `node scripts/process-scenes-qa.mjs`.
 
 - [x] Chromium, QA isolada: 60 etapas × 6 larguras (320, 360, 390, 430, 768 e 1440 px), ampliar/reduzir, sem overflow e sem erros JavaScript. Capturas em `docs/qa/process-scenes/loading-*.png`. Essa verificação não substitui o fluxo autenticado completo nem teste em aparelho físico.
+
+## Operação compacta — 11/11/2026 (local)
+
+- [x] Separar cena e mapa/negociação em visualizações alternadas, sem empilhamento.
+- [x] No computador, manter apoio visual ao lado do formulário, com uma única rolagem da página.
+- [x] No celular, iniciar pelo preenchimento e alternar entre etapa, cena e mapa sem desmontar os campos digitados.
+- [x] Manter negociação inicial e selecionar o mapa durante o transporte.
+- [x] Recolher resumo de valores/modalidade e orientações; manter acesso aos conteúdos.
+- [x] Mostrar controles de viagem nas etapas de transporte e manter avanço próximo aos campos.
+- [x] Ao avançar, trazer a próxima etapa para o início do painel.
+- [x] Testes: 42 aprovados; build de produção aprovada.
+- [ ] Aceite em celular físico/PWA instalada.
+- [x] QA isolada Chromium: 40 formulários × 4 larguras (320, 390, 768, 1366 px); alternância das visualizações, preservação do preenchimento, ausência de overflow horizontal e acesso ao botão de avançar. Missões sintéticas, sem gravações no Firebase; fundo de mapa bloqueado propositalmente no teste.

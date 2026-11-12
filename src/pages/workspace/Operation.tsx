@@ -10,6 +10,7 @@ import { missionProgress } from "../../domain/mission";
 import { RoutePlanner } from "../../components/RoutePlanner";
 import { StageGuide } from "../../components/StageGuide";
 import { ProcessScene } from "../../components/ProcessScene";
+import { OperationDesk } from "../../components/OperationDesk";
 import { JourneyControls } from "../../components/JourneyControls";
 import {
   AlertTriangle,
@@ -39,6 +40,7 @@ import {
   missionSequence,
   lastMissionStep,
   travelStart,
+  travelEnd,
   podSteps,
   reopenPlanning,
   resolveOccurrence,
@@ -66,8 +68,17 @@ export function Operation() {
   const closeNotice = useCallback(() => setNotice(null), []);
   const [lastCompleted, setLastCompleted] = useState("");
   const controlColumn = useRef<HTMLElement>(null);
+  const previousStep = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (controlColumn.current) controlColumn.current.scrollTop = 0;
+    if (
+      previousStep.current !== undefined &&
+      previousStep.current !== mission?.step
+    ) {
+      controlColumn.current
+        ?.closest(".operation-desk")
+        ?.scrollIntoView({ block: "start" });
+    }
+    previousStep.current = mission?.step;
   }, [mission?.step]);
   const [tab, setTab] = useState("operacao");
   const [kind, setKind] = useState<OccurrenceKind>("pane");
@@ -168,23 +179,26 @@ export function Operation() {
           </button>
         </div>
       )}
-      <div className="stats">
-        <Metric label="Frete negociado" value={money(m.input.freight)} />
-        <Metric label="Custo estimado" value={money(calc.total)} />
-        <Metric label="Resultado estimado" value={money(calc.profit)} />
-        <Metric
-          label="Tempo total previsto"
-          value={`${calc.totalHours.toFixed(1)} h`}
-        />
-      </div>
-      {m.schemaVersion === 2 && (
-        <div className="training-summary">
-          <b>
-            {trainingModes[missionMode(m)].label} · {m.input.difficulty}
-          </b>
-          <p>{difficultyRules[m.input.difficulty].description}</p>
+      <details className="operation-summary">
+        <summary>Resumo da missão · valores e modalidade</summary>
+        <div className="stats">
+          <Metric label="Frete negociado" value={money(m.input.freight)} />
+          <Metric label="Custo estimado" value={money(calc.total)} />
+          <Metric label="Resultado estimado" value={money(calc.profit)} />
+          <Metric
+            label="Tempo total previsto"
+            value={`${calc.totalHours.toFixed(1)} h`}
+          />
         </div>
-      )}
+        {m.schemaVersion === 2 && (
+          <div className="training-summary">
+            <b>
+              {trainingModes[missionMode(m)].label} · {m.input.difficulty}
+            </b>
+            <p>{difficultyRules[m.input.difficulty].description}</p>
+          </div>
+        )}
+      </details>
       <div className="tabs">
         {[
           ["operacao", "Operação"],
@@ -260,15 +274,25 @@ export function Operation() {
         </>
       )}
       {tab === "operacao" && (
-        <div className="operation-grid compact-operation-grid">
-          <section className="operation-map-column">
+        <OperationDesk
+          key={`${m.id}:${m.step}`}
+          defaultVisual={
+            (m.step >= travelStart(m) && m.step <= travelEnd(m)) ||
+            (m.schemaVersion === 2 && m.step === 9)
+              ? "mapa"
+              : "cena"
+          }
+          negotiation={m.schemaVersion === 2 && m.step === 9}
+          scene={
             <ProcessScene
               key={`${m.id}:${m.step}`}
               step={m.step}
               schemaVersion={m.schemaVersion}
               completed={m.completed}
             />
-            {m.schemaVersion === 2 && m.step === 9 ? (
+          }
+          map={
+            m.schemaVersion === 2 && m.step === 9 ? (
               <NegotiationScene
                 key={m.id}
                 mission={m}
@@ -277,30 +301,36 @@ export function Operation() {
               />
             ) : (
               <RouteMap input={m.input} progress={missionProgress(m)} />
-            )}
-          </section>
+            )
+          }
+        >
           <aside ref={controlColumn} className="operation-control-column">
-            <StageGuide
-              position={missionPosition(m)}
-              total={stages.length}
-              schemaVersion={m.schemaVersion}
-              step={m.step}
-              completed={m.completed}
-              lastCompleted={lastCompleted}
-              onExplain={() =>
-                setNotice({
-                  id: Date.now(),
-                  step: m.step,
-                  completed: m.completed,
-                  schemaVersion: m.schemaVersion,
-                })
-              }
-            />
-            <JourneyControls
-              mission={m}
-              disabled={busy || !!pending || m.completed}
-              onChange={(next) => void save(next)}
-            />
+            <details className="operation-guidance" key={m.step}>
+              <summary>Orientações desta etapa</summary>
+              <StageGuide
+                position={missionPosition(m)}
+                total={stages.length}
+                schemaVersion={m.schemaVersion}
+                step={m.step}
+                completed={m.completed}
+                lastCompleted={lastCompleted}
+                onExplain={() =>
+                  setNotice({
+                    id: Date.now(),
+                    step: m.step,
+                    completed: m.completed,
+                    schemaVersion: m.schemaVersion,
+                  })
+                }
+              />
+            </details>
+            {m.step >= travelStart(m) && m.step <= travelEnd(m) && (
+              <JourneyControls
+                mission={m}
+                disabled={busy || !!pending || m.completed}
+                onChange={(next) => void save(next)}
+              />
+            )}
             <div className="panel operation-checklist">
               <div className="panel-heading">
                 <span className="eyebrow">
@@ -387,7 +417,7 @@ export function Operation() {
               </div>
             </details>
           </aside>
-        </div>
+        </OperationDesk>
       )}
       {tab === "ocorrencias" && (
         <section className="panel">
