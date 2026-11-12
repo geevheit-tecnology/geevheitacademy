@@ -80,7 +80,7 @@
 - [x] Detalhar manual com início da missão, solução de problemas e 40 processos derivados do fluxo real.
 - [x] PDF gerado em `public/manual-treinamento.pdf`; manual sem overflow em 1440px e 390px (Chromium).
 - [x] Aplicação: 36 testes passaram; regras: 16 testes passaram em emulador demo.
-- [ ] Publicação do frontend e das regras Firebase (fora desta execução local).
+- [x] Publicação autorizada em 06/11/2026: frontend READY, domínio principal promovido e regras Firebase ativas conferidas iguais às locais.
 
 A exclusão no painel remove o cadastro operacional e bloqueia treinamentos/novos pagamentos. Não apaga a identidade Firebase Authentication nem históricos de auditoria e de missões. Excluir identidades requer backend privilegiado, inexistente neste frontend; não são expostas credenciais administrativas ao navegador.
 
@@ -90,3 +90,17 @@ A exclusão no painel remove o cadastro operacional e bloqueia treinamentos/novo
 - [x] Buscar por ação, descrição ou conta em páginas antigas, mantendo até 5 resultados visíveis.
 - [x] Limpar busca retorna aos últimos 5; histórico de pagamentos mantém paginação própria.
 - [x] Teste de regressão cobre filtro sem acentos, consulta a páginas antigas, limite e limpeza da busca (37 testes da aplicação).
+
+## melhorias.md — cenas didáticas (11/11/2026, local)
+
+- [x] Adicionar cenas SVG locais com oito ambientes da rotina de uma transportadora.
+- [x] Relacionar título, setor, orientação e conferências aos 40 processos atuais.
+- [x] Preservar orientações e conferências próprias das 20 etapas antigas.
+- [x] Oferecer ampliar/reduzir a cena com botão acessível, sem alterar registros.
+- [x] Preservar mapa, negociação, formulários e regras de avanço; liberar rolagem da coluna visual.
+- [x] Testes locais: `npm test` — 12 arquivos e 40 testes aprovados; `npm run build` — aprovado.
+- [ ] Aceite em celulares físicos e PWA instalada (não realizado nesta entrega).
+
+As cenas são ilustrações educativas, não reproduções fotográficas nem comprovação de execução da etapa. A conferência permanece nos controles existentes. Alterações locais, sem publicação e sem gravações no Firebase. QA visual isolada reproduzível: `npm run dev -- --port 5178` e `node scripts/process-scenes-qa.mjs`.
+
+- [x] Chromium, QA isolada: 60 etapas × 6 larguras (320, 360, 390, 430, 768 e 1440 px), ampliar/reduzir, sem overflow e sem erros JavaScript. Capturas em `docs/qa/process-scenes/loading-*.png`. Essa verificação não substitui o fluxo autenticado completo nem teste em aparelho físico.

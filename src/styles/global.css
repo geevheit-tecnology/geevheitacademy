@@ -3441,3 +3441,55 @@ footer .developer-credit {
   .manual-page h2, .manual-page h3 { break-after: avoid; }
   @page { margin: 18mm; }
 }
+
+/* Process scenes are local SVGs: no image downloads or extra provider calls. */
+.process-scene {
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+  min-width: 0;
+  color: #18392f;
+}
+.process-scene-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.process-scene-heading .eyebrow { margin: 0; font-size: 10px; }
+.process-scene-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f8f3;
+  color: #194c3c;
+}
+.process-scene-art { margin: 0 16px; position: relative; }
+.process-scene-art > svg { display: block; width: 100%; max-height: 220px; }
+.process-scene-place { display: flex; gap: 8px; align-items: center; padding: 10px 0; font-size: 12px; }
+.process-scene-copy { padding: 8px 16px 16px; overflow-wrap: anywhere; }
+.process-scene-copy .eyebrow { font-size: 10px; }
+.process-scene-copy h2 { font-size: clamp(19px, 2vw, 25px); margin: 6px 0 10px; }
+.process-scene-copy p, .process-scene-copy li { font-size: 14px; line-height: 1.6; }
+.process-scene-checks { padding: 12px; border-radius: 10px; background: #f0f5ea; }
+.process-scene-checks b { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.process-scene-checks ul { margin: 8px 0 0; padding-left: 22px; }
+.process-scene-copy .process-scene-caption { font-size: 11px; color: #526459; margin-bottom: 0; }
+.process-scene-expanded .process-scene-art > svg { max-height: 400px; }
+.process-scene-expanded .process-scene-copy p,
+.process-scene-expanded .process-scene-copy li { font-size: 18px; }
+.operation-map-column:has(.process-scene) { position: static; }
+@media (max-width: 600px) {
+  .process-scene-heading { padding: 10px 12px; }
+  .process-scene-art { margin: 0 12px; }
+  .process-scene-copy { padding: 6px 12px 12px; }
+  .process-scene-art > svg { max-height: 155px; }
+}

@@ -45,3 +45,17 @@ Publicação de produção autorizada pelo proprietário nesta sessão. Build en
 - Evidência estruturada: `docs/qa/admin-production-verification.json`; capturas da central em `docs/qa/admin-general-*.png`.
 
 Os valores comerciais e a chave Pix devem ser definidos pelo proprietário em Plano e Pix. Pagamentos reais não foram feitos pelo agente. A senha real do proprietário não foi usada; a autenticação/autorizações publicadas foram conferidas pelas APIs e o fluxo autenticado foi validado em emuladores.
+
+
+## Correções 01 e auditoria — 06/11/2026
+
+Publicação de produção autorizada pelo proprietário, diretamente da cópia de trabalho, sem commit ou push.
+
+- Deployment `dpl_6CX2RALrnheJzyYR5efSgBzSnh1z`, produção `READY`; build remoto TypeScript/Vite aprovado.
+- Versão: https://geevheitacademy-czbhb5z4i-geevheits-projects.vercel.app .
+- Promoção concluída para https://geevheitacademy.vercel.app após publicação das regras Firestore.
+- Ruleset ativo: `projects/transportsim360-academy/rulesets/c39d765f-1034-4c44-9119-0a01be8c595e`.
+- Conteúdo ativo conferido igual ao local; SHA-256 canônico `82c36ef8bf1e2dff7dea60f9a06ed4d9981cfb36f1a01be5981011d7ce95f61f`.
+- Verificação por leitura confirmou administrador habilitado, login por e-mail/senha e domínio principal autorizado.
+- Inclui manual PDF, ajustes de exclusão/bloqueio/cobrança/Pix/cidades/layout e auditoria limitada a 5 registros com busca nos antigos.
+- Validação local: 37 testes da aplicação, 16 testes de regras em emulador; QR decodificado em teste; manual em 1440px/390px. Não foram realizados pagamentos reais nem exclusões de alunos reais na verificação.

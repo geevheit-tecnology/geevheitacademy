@@ -9,6 +9,7 @@ import {
 import { missionProgress } from "../../domain/mission";
 import { RoutePlanner } from "../../components/RoutePlanner";
 import { StageGuide } from "../../components/StageGuide";
+import { ProcessScene } from "../../components/ProcessScene";
 import { JourneyControls } from "../../components/JourneyControls";
 import {
   AlertTriangle,
@@ -261,6 +262,12 @@ export function Operation() {
       {tab === "operacao" && (
         <div className="operation-grid compact-operation-grid">
           <section className="operation-map-column">
+            <ProcessScene
+              key={`${m.id}:${m.step}`}
+              step={m.step}
+              schemaVersion={m.schemaVersion}
+              completed={m.completed}
+            />
             {m.schemaVersion === 2 && m.step === 9 ? (
               <NegotiationScene
                 key={m.id}
