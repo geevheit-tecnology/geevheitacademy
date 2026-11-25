@@ -152,7 +152,7 @@ try {
   });
   await page.getByRole("button", { name: /^Pagamentos/ }).click();
   await expect(page.getByText("Plano QA ·").first()).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
+  page.once("dialog", (dialog) => dialog.accept("E" + "1".repeat(31)));
   await page
     .getByRole("button", { name: "Confirmar recebimento e liberar" })
     .click();

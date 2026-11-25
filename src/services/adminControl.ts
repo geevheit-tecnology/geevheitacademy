@@ -15,6 +15,12 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
+import {
+  isLearningTrack,
+  learningTracks,
+  type LearningTrack,
+} from "../domain/learningTracks";
+import { trackAssignmentRef } from "./trackAssignment";
 import { db } from "./firebase";
 export type AccessControl = {
   blocked: boolean;
@@ -30,6 +36,7 @@ export type StudentAccount = {
   paidEndsAt: number;
   canceled: boolean;
   access: AccessControl | null;
+  track: LearningTrack | null;
 };
 function database() {
   if (!db) throw Error("Serviço indisponível.");
@@ -51,13 +58,20 @@ export async function loadStudent(
   uid: string,
 ): Promise<StudentAccount> {
   const store = database();
-  const [trial, subscription, preference, access] = await Promise.all(
-    ["trials", "subscriptions", "subscriptionPreferences", "userAccess"].map(
-      (kind) => getDoc(doc(store, kind, uid)),
-    ),
-  );
+  const [trial, subscription, preference, access, assignment] =
+    await Promise.all(
+      [
+        "trials",
+        "subscriptions",
+        "subscriptionPreferences",
+        "userAccess",
+        "trainingAssignments",
+      ].map((kind) => getDoc(doc(store, kind, uid))),
+    );
+  const track: unknown = assignment.data()?.track;
   return {
     uid,
+    track: isLearningTrack(track) ? track : null,
     name: String(data.name ?? "Sem nome"),
     email: String(data.email ?? ""),
     createdAt: String(data.createdAt ?? ""),
@@ -121,6 +135,36 @@ export async function adminSummary() {
     canceled: canceled.data().count,
   };
 }
+export async function assignStudentTrack(
+  actorUid: string,
+  studentUid: string,
+  track: LearningTrack | null,
+) {
+  const batch = writeBatch(database());
+  const ref = trackAssignmentRef(studentUid);
+  if (track) {
+    batch.set(ref, {
+      track,
+      updatedBy: actorUid,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.delete(ref);
+  }
+  batch.set(
+    auditDocument(),
+    auditEntry(
+      actorUid,
+      "student.track",
+      studentUid,
+      track
+        ? `Trilha atribuída: ${learningTracks[track].name}`
+        : "Trilha removida",
+    ),
+  );
+  await batch.commit();
+}
+
 export async function changeStudentAccess(
   actorUid: string,
   student: StudentAccount,
@@ -219,6 +263,7 @@ export async function deleteStudent(
   const batch = writeBatch(store);
 
   batch.delete(doc(store, "users", student.uid));
+  batch.delete(trackAssignmentRef(student.uid));
   // Keep a persistent block: deleting access would restore trial/paid access.
   batch.set(doc(store, "userAccess", student.uid), {
     blocked: true,
@@ -243,4 +288,3 @@ export async function deleteStudent(
 
   await batch.commit();
 }
-

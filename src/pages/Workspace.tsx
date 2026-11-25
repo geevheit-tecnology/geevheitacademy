@@ -1,3 +1,5 @@
+import { watchTrackAssignment } from "../services/trackAssignment";
+import type { LearningTrack } from "../domain/learningTracks";
 import { useBilling } from "../services/billing";
 import { FooterCredit } from "../components/FooterCredit";
 import {
@@ -23,6 +25,12 @@ export function Workspace() {
   const missionRepository = useMissionRepository();
   const { user } = useAuth();
   const { admin } = useBilling();
+  const [assignment, setAssignment] = useState<{
+    uid: string;
+    track: LearningTrack | null;
+  }>();
+  const assignedTrack =
+    assignment?.uid === user?.uid ? (assignment?.track ?? null) : null;
   const [missions, setMissions] = useState<Mission[]>([]);
   const [message, setMessage] = useState("");
   const [presentation, setPresentation] = useState(false);
@@ -35,6 +43,17 @@ export function Workspace() {
       setMessage(errorMessage(e));
     }
   }, [user, missionRepository]);
+  useEffect(() => {
+    if (!user) return;
+    return watchTrackAssignment(
+      user.uid,
+      (track) => setAssignment({ uid: user.uid, track }),
+      () => {
+        setAssignment({ uid: user.uid, track: null });
+        setMessage("Não foi possível consultar a trilha atribuída.");
+      },
+    );
+  }, [user]);
   useEffect(() => {
     void reload();
   }, [reload, location.pathname]);
@@ -141,6 +160,7 @@ export function Workspace() {
             context={
               {
                 missions,
+                assignedTrack,
                 reload,
                 message,
                 setMessage,

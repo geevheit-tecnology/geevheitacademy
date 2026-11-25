@@ -13,6 +13,12 @@ service cloud.firestore {
    allow create,update: if admin() && uid != request.auth.uid && request.resource.data.keys().hasOnly(['blocked','manualExpiresAt','reason','updatedBy','updatedAt']) && request.resource.data.blocked is bool && request.resource.data.manualExpiresAt is timestamp && request.resource.data.manualExpiresAt >= timestamp.date(1970,1,1) && request.resource.data.manualExpiresAt <= request.time + duration.value(367,'d') && text(request.resource.data.reason,300) && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
    allow delete: if admin();
   }
+  function knownTrack(track) { return track in ['commercial','operations','driver','leader']; }
+  match /trainingAssignments/{uid} {
+   allow get: if owner(uid) || admin();
+   allow create,update: if admin() && uid != request.auth.uid && exists(/databases/$(database)/documents/users/$(uid)) && request.resource.data.keys().hasOnly(['track','updatedBy','updatedAt']) && knownTrack(request.resource.data.track) && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
+   allow delete: if admin();
+  }
   match /platform/config {
    allow read: if true;
    allow create,update: if admin() && request.resource.data.keys().hasOnly(['maintenance','supportEmail','updatedAt','updatedBy']) && request.resource.data.maintenance is bool && text(request.resource.data.supportEmail,254) && request.resource.data.updatedBy == request.auth.uid && request.resource.data.updatedAt == request.time;
@@ -38,15 +44,53 @@ service cloud.firestore {
    allow read: if true;
    allow create,update: if admin() && request.resource.data.keys().hasOnly(['enabled','name','priceCents','days','pixKey','recipient']) && request.resource.data.enabled is bool && text(request.resource.data.name,100) && request.resource.data.priceCents is int && (request.resource.data.enabled ? request.resource.data.priceCents > 0 : request.resource.data.priceCents >= 0) && request.resource.data.priceCents <= 10000000 && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 366 && request.resource.data.pixKey is string && request.resource.data.pixKey.size() <= 254 && request.resource.data.recipient is string && request.resource.data.recipient.size() <= 150 && (!request.resource.data.enabled || (text(request.resource.data.pixKey,254) && text(request.resource.data.recipient,150)));
   }
+  function validBankId(bankId) {
+   return bankId is string && bankId.matches('^E[0-9A-Za-z]{31}$');
+  }
+  function newReceipt(bankId, paymentId) {
+   let receipt = /databases/$(database)/documents/pixReceipts/$(bankId);
+   return !exists(receipt) && getAfter(receipt).data.paymentId == paymentId;
+  }
+  function subscriptionMatches(uid, paymentId) {
+   let sub = getAfter(/databases/$(database)/documents/subscriptions/$(uid)).data;
+   return sub.paymentId == paymentId && sub.updatedAt == request.time;
+  }
+  function receiptMatchesApproval(bankId) {
+   let d = request.resource.data;
+   let payment = getAfter(/databases/$(database)/documents/paymentRequests/$(d.paymentId)).data;
+   return d.keys().hasOnly(['paymentId','recordedAt']) && d.recordedAt == request.time &&
+     payment.status == 'approved' && payment.bankEndToEndId == bankId &&
+     payment.reviewedAt == request.time && subscriptionMatches(payment.uid, d.paymentId);
+  }
+  function freshPayment(uid, paymentId) {
+   let payment = getAfter(/databases/$(database)/documents/paymentRequests/$(paymentId)).data;
+   return payment.uid == uid && payment.status == 'approved' && payment.reviewedAt == request.time &&
+     validBankId(payment.bankEndToEndId) && newReceipt(payment.bankEndToEndId, paymentId);
+  }
+  match /pixReceipts/{bankId} {
+   allow get: if admin();
+   allow create: if admin() && validBankId(bankId) && receiptMatchesApproval(bankId);
+   allow list,update,delete: if false;
+  }
   match /subscriptions/{uid} {
    allow read: if owner(uid) || admin();
-   allow create,update: if admin() && request.resource.data.keys().hasOnly(['expiresAt','paymentId','updatedAt']) && request.resource.data.expiresAt is timestamp && request.resource.data.updatedAt == request.time && getAfter(/databases/$(database)/documents/paymentRequests/$(request.resource.data.paymentId)).data.status == 'approved' && getAfter(/databases/$(database)/documents/paymentRequests/$(request.resource.data.paymentId)).data.uid == uid;
+   allow create,update: if admin() && request.resource.data.keys().hasOnly(['expiresAt','paymentId','updatedAt']) && request.resource.data.expiresAt is timestamp && request.resource.data.updatedAt == request.time && freshPayment(uid, request.resource.data.paymentId);
    allow delete: if admin();
   }
   match /paymentRequests/{id} {
    allow read: if request.auth != null && (resource.data.uid == request.auth.uid || admin());
    allow create: if request.auth != null && !blocked(request.auth.uid) && !cancellation(request.auth.uid) && request.resource.data.keys().hasOnly(['uid','email','status','priceCents','days','planName','createdAt','payerName','reference']) && request.resource.data.uid == request.auth.uid && request.resource.data.email == request.auth.token.email && request.resource.data.status == 'pending' && text(request.resource.data.payerName,150) && text(request.resource.data.reference,150) && request.resource.data.createdAt == request.time && get(/databases/$(database)/documents/billing/config).data.enabled && request.resource.data.priceCents == get(/databases/$(database)/documents/billing/config).data.priceCents && request.resource.data.days == get(/databases/$(database)/documents/billing/config).data.days && request.resource.data.planName == get(/databases/$(database)/documents/billing/config).data.name;
-   allow update: if request.auth != null && resource.data.status == 'pending' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedBy','reviewedAt']) && request.resource.data.reviewedBy == request.auth.uid && request.resource.data.reviewedAt == request.time && ((admin() && request.resource.data.status in ['approved','rejected'] && (request.resource.data.status == 'rejected' || !cancellation(resource.data.uid) && !blocked(resource.data.uid))) || (owner(resource.data.uid) && request.resource.data.status == 'canceled' && getAfter(/databases/$(database)/documents/subscriptionPreferences/$(resource.data.uid)).data.canceled));
+   allow update: if request.auth != null && resource.data.status == 'pending' &&
+     request.resource.data.reviewedBy == request.auth.uid && request.resource.data.reviewedAt == request.time &&
+     (request.resource.data.status == 'approved'
+       ? admin() && !cancellation(resource.data.uid) && !blocked(resource.data.uid) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedBy','reviewedAt','bankEndToEndId']) &&
+         validBankId(request.resource.data.bankEndToEndId) && newReceipt(request.resource.data.bankEndToEndId, id) &&
+         subscriptionMatches(resource.data.uid, id)
+       : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedBy','reviewedAt']) &&
+         ((admin() && request.resource.data.status == 'rejected') ||
+          (owner(resource.data.uid) && request.resource.data.status == 'canceled' &&
+           getAfter(/databases/$(database)/documents/subscriptionPreferences/$(resource.data.uid)).data.canceled)));
   }
   function owner(uid) { return request.auth != null && request.auth.uid == uid; }
   function text(v,n) { return v is string && v.size() > 0 && v.size() <= n; }
@@ -63,7 +107,7 @@ service cloud.firestore {
    let mode = d.get('mode','complete');
    let transport = d.schemaVersion == 2 && mode == 'transport';
    let last = d.schemaVersion == 1 ? 19 : mode == 'commercial' ? 11 : transport ? 34 : 39;
-   return d.keys().hasOnly(['id','input','step','checks','occurrences','createdAt','updatedAt','revision','schemaVersion','completed','journeyProgress','processRecords','mode','expectedPackages']) && d.id == id && d.schemaVersion in [1,2] && d.step is int && d.step >= (transport ? 25 : 0) && d.step <= last && d.completed is bool && (!d.completed || d.step == last) && d.revision is int && d.revision > 0 && d.checks is map && d.checks.size() <= 100 && d.occurrences is list && d.occurrences.size() <= 100 && text(d.createdAt,40) && text(d.updatedAt,40) && d.input is map && (!('journeyProgress' in d) || numberRange(d.journeyProgress,0,1)) && (d.schemaVersion == 1 ? !('processRecords' in d) : (d.processRecords is map && d.processRecords.size() <= 40 && mode in ['complete','commercial','transport'] && (!transport || (d.expectedPackages is int && d.expectedPackages > 0 && d.expectedPackages <= 1000000 && 'routePlan' in d.input))));
+   return d.keys().hasOnly(['id','input','step','checks','occurrences','createdAt','updatedAt','revision','schemaVersion','completed','journeyProgress','processRecords','mode','expectedPackages','track']) && (!('track' in d) || (d.schemaVersion == 2 && mode == 'complete' && knownTrack(d.track))) && d.id == id && d.schemaVersion in [1,2] && d.step is int && d.step >= (transport ? 25 : 0) && d.step <= last && d.completed is bool && (!d.completed || d.step == last) && d.revision is int && d.revision > 0 && d.checks is map && d.checks.size() <= 100 && d.occurrences is list && d.occurrences.size() <= 100 && text(d.createdAt,40) && text(d.updatedAt,40) && d.input is map && (!('journeyProgress' in d) || numberRange(d.journeyProgress,0,1)) && (d.schemaVersion == 1 ? !('processRecords' in d) : (d.processRecords is map && d.processRecords.size() <= 40 && mode in ['complete','commercial','transport'] && (!transport || (d.expectedPackages is int && d.expectedPackages > 0 && d.expectedPackages <= 1000000 && 'routePlan' in d.input))));
   }
   function workflowUpdate() {
    let old = resource.data;
@@ -71,12 +115,12 @@ service cloud.firestore {
    let key = string(old.step);
    let reset = d.schemaVersion == 2 && d.step == firstStep(d) && d.checks.size() == 0 && d.occurrences.size() == 0 && d.processRecords.size() == 0 && !d.completed;
    let rewind = d.schemaVersion == 2 && old.step < 25 && d.step in [5,9,14] && d.step < old.step && !d.completed && d.processRecords.diff(old.processRecords).addedKeys().size() == 0 && d.processRecords.diff(old.processRecords).changedKeys().size() == 0;
-   return d.schemaVersion == old.schemaVersion && d.get('mode','complete') == old.get('mode','complete') && d.get('expectedPackages',0) == old.get('expectedPackages',0) && (d.schemaVersion == 1 || reset || rewind || ((d.step == old.step || d.step == old.step + 1) && d.processRecords.diff(old.processRecords).affectedKeys().hasOnly([key]) && (!(key in d.processRecords) || processRecord(d.processRecords[key])) && ((d.step == old.step && !d.completed) || key in d.processRecords)));
+   return d.schemaVersion == old.schemaVersion && d.get('mode','complete') == old.get('mode','complete') && d.get('track','') == old.get('track','') && d.get('expectedPackages',0) == old.get('expectedPackages',0) && (d.schemaVersion == 1 || reset || rewind || ((d.step == old.step || d.step == old.step + 1) && d.processRecords.diff(old.processRecords).affectedKeys().hasOnly([key]) && (!(key in d.processRecords) || processRecord(d.processRecords[key])) && ((d.step == old.step && !d.completed) || key in d.processRecords)));
   }
   function atLeast(v,low) { return v >= low; }
   function positive(v) { return v > 0; }
   function numberRange(v,low,high) { return v >= low && v <= high; }
-  function parameters(p) { return p.keys().hasOnly(['name', 'client', 'origin', 'destination', 'cargo', 'vehicle', 'driver', 'difficulty', 'route', 'freight', 'distance', 'speed', 'consumption', 'diesel', 'toll', 'driverHourly', 'maintenance', 'daily', 'food', 'miscellaneous', 'loading', 'unloading', 'pauseEvery', 'pauseDuration', 'shiftHours', 'restHours', 'deadline', 'routePlan']) && text(p.name,100) && text(p.client,100) && text(p.origin,100) && text(p.destination,100) && text(p.cargo,100) && text(p.vehicle,100) && text(p.driver,100) && p.difficulty in ['Iniciante','Intermediária','Avançada'] && p.route in ['curta','economica','rapida'] && nonnegative(p.freight) && numberRange(p.distance,0.000001,10000) && numberRange(p.speed,1,80) && numberRange(p.consumption,0.000001,30) && numberRange(p.diesel,0.000001,100) && nonnegative(p.toll) && nonnegative(p.driverHourly) && nonnegative(p.maintenance) && nonnegative(p.daily) && nonnegative(p.food) && nonnegative(p.miscellaneous) && nonnegative(p.loading) && nonnegative(p.unloading) && atLeast(p.pauseEvery,0.25) && nonnegative(p.pauseDuration) && atLeast(p.shiftHours,0.25) && nonnegative(p.restHours) && positive(p.deadline) && (!('routePlan' in p) || routePlan(p.routePlan)); }
+  function parameters(p) { return p.keys().hasOnly(['name', 'client', 'origin', 'destination', 'cargo', 'vehicle', 'driver', 'difficulty', 'route', 'freight', 'distance', 'speed', 'consumption', 'diesel', 'toll', 'driverHourly', 'maintenance', 'daily', 'food', 'miscellaneous', 'loading', 'unloading', 'pauseEvery', 'pauseDuration', 'shiftHours', 'restHours', 'deadline', 'routePlan']) && text(p.name,100) && text(p.client,100) && text(p.origin,100) && text(p.destination,100) && text(p.cargo,100) && text(p.vehicle,100) && text(p.driver,100) && p.difficulty in ['Iniciante','Intermediária','Avançada'] && p.route in ['curta','economica','rapida'] && p.freight >= 0 && numberRange(p.distance,0.000001,10000) && numberRange(p.speed,1,80) && numberRange(p.consumption,0.000001,30) && numberRange(p.diesel,0.000001,100) && p.toll >= 0 && p.driverHourly >= 0 && p.maintenance >= 0 && p.daily >= 0 && p.food >= 0 && p.miscellaneous >= 0 && p.loading >= 0 && p.unloading >= 0 && atLeast(p.pauseEvery,0.25) && p.pauseDuration >= 0 && atLeast(p.shiftHours,0.25) && p.restHours >= 0 && positive(p.deadline) && (!('routePlan' in p) || routePlan(p.routePlan)); }
 
   function coordinate(p) {
    let lat = p.lat;

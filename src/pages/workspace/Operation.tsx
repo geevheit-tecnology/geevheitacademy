@@ -1,3 +1,8 @@
+import { LearningProgress } from "../../components/LearningProgress";
+import {
+  isTrackStep,
+  learningModuleForStep,
+} from "../../domain/learningTracks";
 import { trainingModes, difficultyRules } from "../../domain/training";
 import { NegotiationScene } from "../../components/NegotiationScene";
 import { ProcessRecordForm } from "../../components/ProcessRecordForm";
@@ -273,6 +278,14 @@ export function Operation() {
           )}
         </>
       )}
+      {tab === "operacao" && m.schemaVersion === 2 && (
+        <details className="panel learning-panel">
+          <summary>
+            {learningModuleForStep(m.step)?.name} · Módulos e progresso
+          </summary>
+          <LearningProgress mission={m} />
+        </details>
+      )}
       {tab === "operacao" && (
         <OperationDesk
           key={`${m.id}:${m.step}`}
@@ -305,6 +318,12 @@ export function Operation() {
           }
         >
           <aside ref={controlColumn} className="operation-control-column">
+            {m.track && !m.completed && !isTrackStep(m.track, m.step) && (
+              <p className="training-context">
+                Etapa de contexto da operação. Os dados alimentam as etapas
+                seguintes.
+              </p>
+            )}
             <details className="operation-guidance" key={m.step}>
               <summary>Orientações desta etapa</summary>
               <StageGuide

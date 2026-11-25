@@ -1,3 +1,4 @@
+import { isLearningTrack, type LearningTrack } from "./learningTracks";
 import {
   trainingModes,
   trainingChallenges,
@@ -187,6 +188,7 @@ export interface Mission {
   revision: number;
   schemaVersion: 1 | 2;
   mode?: TrainingMode;
+  track?: LearningTrack;
   expectedPackages?: number;
   processRecords?: Record<string, ProcessRecord>;
   completed: boolean;
@@ -252,9 +254,20 @@ export const podSteps = (m: Mission) =>
 export function createMission(
   input: MissionInput,
   schemaVersion: 1 | 2 = 2,
-  options: { mode?: TrainingMode; expectedPackages?: number } = {},
+  options: {
+    mode?: TrainingMode;
+    expectedPackages?: number;
+    track?: LearningTrack;
+  } = {},
 ): Mission {
   const mode = options.mode ?? "complete";
+  if (
+    options.track !== undefined &&
+    (schemaVersion !== 2 ||
+      mode !== "complete" ||
+      !isLearningTrack(options.track))
+  )
+    throw Error("Trilha de treinamento inválida.");
   if (!(mode in trainingModes))
     throw Error("Modalidade de treinamento inválida.");
   if (
@@ -281,6 +294,7 @@ export function createMission(
       ? {
           processRecords: {},
           mode,
+          ...(options.track ? { track: options.track } : {}),
           ...(mode === "transport"
             ? { expectedPackages: options.expectedPackages }
             : {}),

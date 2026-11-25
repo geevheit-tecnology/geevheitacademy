@@ -1,3 +1,4 @@
+import { learningTracks } from "../../domain/learningTracks";
 import {
   trainingModes,
   difficultyRules,
@@ -7,7 +8,11 @@ import { RoutePlanner } from "../../components/RoutePlanner";
 import { useMissionRepository } from "../../services/ServicesContext";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import {
+  useNavigate,
+  useOutletContext,
+  useSearchParams,
+} from "react-router-dom";
 import {
   createMission,
   defaults,
@@ -56,7 +61,12 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
   const { user } = useAuth();
   const missionRepository = useMissionRepository();
   const navigate = useNavigate();
-  const { setMessage, reload } = useOutletContext<WorkspaceContext>();
+  const { setMessage, reload, assignedTrack } =
+    useOutletContext<WorkspaceContext>();
+  const [searchParams] = useSearchParams();
+  const requestedTrack =
+    !settings && searchParams.get("trilha") === "atribuida";
+  const track = requestedTrack ? assignedTrack : null;
   const [values, setValues] = useState<MissionInput>(defaults);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<TrainingMode>("complete");
@@ -74,7 +84,7 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
   }, [user, setMessage]);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!user) return;
+    if (!user || (requestedTrack && !track)) return;
     setBusy(true);
     try {
       const parsed = inputSchema.safeParse(values);
@@ -91,8 +101,12 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
         const saved = await missionRepository.save(
           user.uid,
           createMission(parsed.data, 2, {
-            mode,
-            ...(mode === "transport" ? { expectedPackages } : {}),
+            mode: track ? "complete" : mode,
+            ...(track
+              ? { track }
+              : mode === "transport"
+                ? { expectedPackages }
+                : {}),
           }),
         );
         await reload();
@@ -113,7 +127,13 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
               ? "PREFERÊNCIAS DO INSTRUTOR"
               : "PLANEJE SUA PRÓXIMA OPERAÇÃO"}
           </span>
-          <h1>{settings ? "Configurações" : "Nova missão"}</h1>
+          <h1>
+            {settings
+              ? "Configurações"
+              : track
+                ? `Trilha ${learningTracks[track].name}`
+                : "Nova missão"}
+          </h1>
           <p>
             Escolha o foco e o grau de dificuldade. Treine uma área por vez ou
             percorra o ciclo completo da transportadora.
@@ -121,7 +141,14 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
         </div>
       </div>
       <form className="panel mission-form" onSubmit={submit}>
-        {!settings && (
+        {requestedTrack && (
+          <p>
+            {track
+              ? "A missão segue a cadeia da operação. O progresso da trilha conta as etapas do seu cargo."
+              : "A trilha atribuída ainda não está disponível. Consulte a visão geral."}
+          </p>
+        )}
+        {!settings && !requestedTrack && (
           <fieldset className="training-mode-picker">
             <legend>O que você quer treinar?</legend>
             <div className="training-mode-grid">
@@ -144,7 +171,7 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
             </div>
           </fieldset>
         )}
-        {!settings && mode === "transport" && (
+        {!settings && !requestedTrack && mode === "transport" && (
           <label className="transport-packages">
             Volumes previstos na ordem já planejada
             <input
@@ -162,7 +189,11 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
             </small>
           </label>
         )}
-        <RoutePlanner value={values} onChange={setValues} disabled={busy} />
+        <RoutePlanner
+          value={values}
+          onChange={setValues}
+          disabled={busy || (requestedTrack && !track)}
+        />
         <h2>Dados e parâmetros de treinamento</h2>
         <div className="form-grid">
           {(Object.keys(defaults) as ParameterKey[]).map((key) => (
@@ -246,7 +277,10 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
           modalidade ficam fixas depois que a missão é criada.
         </div>
         <div className="actions">
-          <button className="primary" disabled={busy}>
+          <button
+            className="primary"
+            disabled={busy || (requestedTrack && !track)}
+          >
             {busy
               ? "Salvando…"
               : settings

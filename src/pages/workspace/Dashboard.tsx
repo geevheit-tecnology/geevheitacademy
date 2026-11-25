@@ -1,3 +1,11 @@
+import { useEffect, useState } from "react";
+import { LearningProgress } from "../../components/LearningProgress";
+import {
+  learningTracks,
+  type LearningTrack,
+} from "../../domain/learningTracks";
+import type { Mission } from "../../domain/mission";
+import { useMissionRepository } from "../../services/ServicesContext";
 import { trainingModes } from "../../domain/training";
 import { missionProgress } from "../../domain/mission";
 import { ArrowRight, Plus } from "lucide-react";
@@ -13,8 +21,46 @@ import { useAuth } from "../../features/auth/AuthContext";
 import { Metric, type WorkspaceContext } from "./shared";
 
 export function Dashboard() {
-  const { missions } = useOutletContext<WorkspaceContext>();
+  const { missions, assignedTrack, setMessage } =
+    useOutletContext<WorkspaceContext>();
   const { user } = useAuth();
+  const repository = useMissionRepository();
+  const active = assignedTrack
+    ? missions.find((mission) => mission.track === assignedTrack)
+    : undefined;
+  const [finished, setFinished] = useState<{
+    uid: string;
+    track: LearningTrack;
+    mission?: Mission;
+  }>();
+  useEffect(() => {
+    if (!user || !assignedTrack || active) return;
+    let current = true;
+    void repository
+      .list(user.uid, true)
+      .then((history) => {
+        if (current)
+          setFinished({
+            uid: user.uid,
+            track: assignedTrack,
+            mission: history.find((m) => m.track === assignedTrack),
+          });
+      })
+      .catch(() => {
+        if (current)
+          setMessage("Não foi possível consultar o histórico da trilha.");
+      });
+    return () => {
+      current = false;
+    };
+  }, [active, assignedTrack, repository, setMessage, user]);
+  const completed =
+    finished && finished.uid === user?.uid && finished.track === assignedTrack
+      ? finished.mission
+      : undefined;
+  const trackMission = assignedTrack
+    ? active ?? completed
+    : missions.find((mission) => mission.schemaVersion === 2);
   return (
     <>
       <div className="page-heading">
@@ -33,6 +79,30 @@ export function Dashboard() {
         <Metric label="Estratégias de rota" value="3" />
         <Metric label="Persistência" value="Nuvem" />
       </div>
+      <section className="panel learning-panel">
+        <h2>
+          {assignedTrack
+            ? `Trilha atribuída · ${learningTracks[assignedTrack].name}`
+            : "Módulos do treinamento"}
+        </h2>
+        <LearningProgress mission={trackMission} track={assignedTrack} />
+        {assignedTrack && (
+          <Link
+            className="secondary"
+            to={
+              trackMission
+                ? `/app/operacao/${trackMission.id}`
+                : "/app/nova?trilha=atribuida"
+            }
+          >
+            {active
+              ? "Continuar trilha"
+              : completed
+                ? "Rever trilha concluída"
+                : "Iniciar trilha"}
+          </Link>
+        )}
+      </section>
       <div className="panel-heading">
         <h2>Central de operações</h2>
         <span className="tag">Dados de treinamento</span>
@@ -61,7 +131,9 @@ export function Dashboard() {
                 {m.input.difficulty} ·{" "}
                 {m.schemaVersion === 1
                   ? "Fluxo original"
-                  : trainingModes[missionMode(m)].label}
+                  : m.track
+                    ? learningTracks[m.track].name
+                    : trainingModes[missionMode(m)].label}
               </span>
               <h3>{m.input.name}</h3>
               <p>

@@ -1,6 +1,12 @@
+import {
+  isLearningTrack,
+  learningTracks,
+  type LearningTrack,
+} from "../../domain/learningTracks";
 import { useEffect, useState, type FormEvent } from "react";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import {
+  assignStudentTrack,
   changeStudentAccess,
   deleteStudent,
   editStudentProfile,
@@ -55,6 +61,29 @@ export function AdminStudents({
     setApplied(email);
     setSelected("");
     void load(email);
+  }
+  async function assignTrack(
+    student: StudentAccount,
+    track: LearningTrack | null,
+  ) {
+    setBusy(true);
+    try {
+      await assignStudentTrack(ownerUid, student.uid, track);
+      setStudents((current) =>
+        current.map((item) =>
+          item.uid === student.uid ? { ...item, track } : item,
+        ),
+      );
+      onMessage(
+        track
+          ? `Trilha ${learningTracks[track].name} atribuída a ${student.name}.`
+          : "Trilha removida.",
+      );
+    } catch {
+      onMessage("Não foi possível salvar a trilha. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function change(
     student: StudentAccount,
@@ -174,6 +203,29 @@ export function AdminStudents({
                 </dd>
               </div>
             </dl>
+            {!isOwner && (
+              <label className="student-track-select">
+                Trilha de {student.name}
+                <select
+                  disabled={busy}
+                  value={student.track ?? ""}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    void assignTrack(
+                      student,
+                      isLearningTrack(value) ? value : null,
+                    );
+                  }}
+                >
+                  <option value="">Sem trilha atribuída</option>
+                  {Object.entries(learningTracks).map(([key, track]) => (
+                    <option key={key} value={key}>
+                      {track.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {!isOwner && (
               <div
                 className="student-actions-row"

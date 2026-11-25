@@ -1,3 +1,4 @@
+import type { LearningTrack } from "../../domain/learningTracks";
 import type { Mission } from "../../domain/mission";
 export const money = (n: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
@@ -5,6 +6,7 @@ export const money = (n: number) =>
   );
 export interface WorkspaceContext {
   missions: Mission[];
+  assignedTrack: LearningTrack | null;
   reload: () => Promise<void>;
   message: string;
   setMessage: (s: string) => void;

@@ -107,9 +107,17 @@ export function Admin() {
       setBusy(false);
     }
   }
-  async function review(payment: Payment, approved: boolean) {
+  async function review(payment: Payment, approved: boolean, bankId?: string) {
     if (!db || !user) return;
     const database = db;
+    const bankEndToEndId = bankId?.trim();
+    if (approved && (!bankEndToEndId || !/^E[0-9A-Za-z]{31}$/.test(bankEndToEndId))) {
+      setMessage("Informe o identificador fim a fim (EndToEndId) do Pix, com 32 caracteres, conforme o extrato.");
+      return;
+    }
+    const pix = approved && bankEndToEndId
+      ? doc(database, "pixReceipts", bankEndToEndId)
+      : null;
     setBusy(true);
     setMessage("");
     try {
@@ -129,7 +137,9 @@ export function Admin() {
         if (!snapshot.exists() || snapshot.data().status !== "pending")
           throw new Error("reviewed");
         const data = snapshot.data();
-        if (approved) {
+        if (pix) {
+          if ((await tx.get(pix)).exists()) throw new Error("pix-already-used");
+          tx.set(pix, { paymentId: payment.id, recordedAt: serverTimestamp() });
           const previous = current.exists()
             ? current.data().expiresAt.toMillis()
             : 0;
@@ -152,6 +162,7 @@ export function Admin() {
         );
         tx.update(ref, {
           status: approved ? "approved" : "rejected",
+          ...(pix ? { bankEndToEndId: pix.id } : {}),
           reviewedBy: user.uid,
           reviewedAt: serverTimestamp(),
         });
@@ -166,7 +177,9 @@ export function Admin() {
       setMessage(
         error instanceof Error && error.message === "student-blocked"
           ? "Aluno bloqueado ou excluído. O pagamento não pode ser aprovado."
-          : "Não foi possível concluir. Confira se o aluno cancelou ou se o pedido já foi revisado.",
+          : error instanceof Error && error.message === "pix-already-used"
+            ? "Este Pix já foi usado para liberar uma assinatura. Confira o extrato."
+            : "Não foi possível concluir. Confira se o aluno cancelou ou se o pedido já foi revisado.",
       );
     } finally {
       setBusy(false);
@@ -360,12 +373,10 @@ export function Admin() {
                       className="primary"
                       disabled={busy}
                       onClick={() => {
-                        if (
-                          window.confirm(
-                            "Você conferiu este recebimento no extrato bancário?",
-                          )
-                        )
-                          void review(p, true);
+                        const bankId = window.prompt(
+                          "Confira o recebimento e o valor no extrato. Cole o identificador fim a fim (EndToEndId) do Pix para liberar o acesso.",
+                        );
+                        if (bankId !== null) void review(p, true, bankId);
                       }}
                     >
                       Confirmar recebimento e liberar

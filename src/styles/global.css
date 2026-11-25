@@ -3557,3 +3557,51 @@ footer .developer-credit {
   .operation-desk-cena .operation-control-column,
   .operation-desk-mapa .operation-control-column { display: none; }
 }
+
+.learning-panel {
+  margin-block: 16px;
+  padding: clamp(12px, 3vw, 20px);
+  min-width: 0;
+}
+.learning-panel > summary,
+.learning-modules summary {
+  cursor: pointer;
+  padding-block: 8px;
+}
+.learning-modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.learning-modules > li {
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 4px 10px;
+  overflow-wrap: anywhere;
+}
+.learning-modules b { white-space: nowrap; }
+.learning-modules progress { width: 100%; }
+.learning-modules ol { padding-inline-start: 28px; }
+.learning-modules li[aria-current="step"] { font-weight: 700; }
+.training-context { margin: 0; padding: 8px 12px; }
+.student-track-select {
+  display: grid;
+  gap: 4px;
+  max-width: 24rem;
+}
+.student-track-select select { min-width: 0; width: 100%; }
+
+.process-scene-photo {
+  display: block;
+  width: 100%;
+  height: clamp(165px, 34vw, 300px);
+  object-fit: cover;
+  border-radius: 12px;
+}
+.process-scene-expanded .process-scene-photo {
+  height: auto;
+  max-height: min(72vh, 540px);
+  object-fit: contain;
+}

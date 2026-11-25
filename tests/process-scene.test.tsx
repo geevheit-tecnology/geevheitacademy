@@ -56,3 +56,17 @@ it("amplia e reduz a cena sem alterar a etapa", () => {
       .getAttribute("aria-expanded"),
   ).toBe("false");
 });
+
+it("mostra a imagem de lacração e mantém a cena didática se ela falhar", () => {
+  const { container } = render(
+    <ProcessScene step={23} schemaVersion={2} completed={false} />,
+  );
+  const photo = container.querySelector("img");
+  expect(photo?.getAttribute("src")).toContain("lacre.webp");
+  fireEvent.error(photo!);
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector("svg[viewBox='0 0 640 260']")).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: "Amarração e lacração" }),
+  ).toBeTruthy();
+});

@@ -122,7 +122,7 @@ it("salva trechos, valida coordenadas e bloqueia mudança de rota após saída",
   await assertSucceeds(updateDoc(ref, { journeyProgress: 1, revision: 4 }));
 });
 it("protege configuração comercial, pagamento e liberação de assinatura", async () => {
-  const { serverTimestamp, Timestamp } = await import("firebase/firestore");
+  const { serverTimestamp, Timestamp, writeBatch } = await import("firebase/firestore");
   await env.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "admins/operator"), {
       granted: true,
@@ -177,20 +177,62 @@ it("protege configuração comercial, pagamento e liberação de assinatura", as
   );
   const m = { ...createMission(defaults, 1), revision: 1 };
   await assertFails(setDoc(doc(student, "users/student/missions", m.id), m));
-  await assertSucceeds(
-    updateDoc(doc(admin, "paymentRequests/valid"), {
+  const approval = (paymentId: string, bankId: string, expiresAt: ReturnType<typeof Timestamp.fromMillis>) => {
+    const batch = writeBatch(admin);
+    batch.set(doc(admin, "pixReceipts", bankId), {
+      paymentId,
+      recordedAt: serverTimestamp(),
+    });
+    batch.update(doc(admin, "paymentRequests", paymentId), {
       status: "approved",
+      bankEndToEndId: bankId,
       reviewedBy: "operator",
       reviewedAt: serverTimestamp(),
-    }),
-  );
-  await assertSucceeds(
-    setDoc(doc(admin, "subscriptions/student"), {
-      expiresAt: Timestamp.fromMillis(Date.now() + 86400000),
-      paymentId: "valid",
+    });
+    batch.set(doc(admin, "subscriptions/student"), {
+      expiresAt,
+      paymentId,
       updatedAt: serverTimestamp(),
-    }),
-  );
+    });
+    return batch.commit();
+  };
+  const bankId = "E" + "1".repeat(31);
+  const expiresAt = Timestamp.fromMillis(Date.now() + 30 * 86400000);
+  await assertFails(updateDoc(doc(admin, "paymentRequests/valid"), {
+    status: "approved",
+    bankEndToEndId: bankId,
+    reviewedBy: "operator",
+    reviewedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(approval("valid", bankId, expiresAt));
+  await assertFails(getDoc(doc(student, "pixReceipts", bankId)));
+  await assertFails(setDoc(doc(admin, "subscriptions/student"), {
+    expiresAt,
+    paymentId: "valid",
+    updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(student, "paymentRequests/repeated-pix"), payment));
+  await assertFails(approval("repeated-pix", bankId, expiresAt));
+  await assertSucceeds(updateDoc(doc(admin, "paymentRequests/repeated-pix"), {
+    status: "rejected", reviewedBy: "operator", reviewedAt: serverTimestamp(),
+  }));
+
+  for (const id of ["renewal-a", "renewal-b"]) {
+    await assertSucceeds(setDoc(doc(student, "paymentRequests", id), payment));
+  }
+  const renewalId = "E" + "2".repeat(31);
+  const renewedUntil = Timestamp.fromMillis(expiresAt.toMillis() + 30 * 86400000);
+  const race = await Promise.allSettled([
+    approval("renewal-a", renewalId, renewedUntil),
+    approval("renewal-b", renewalId, renewedUntil),
+  ]);
+  if (race.filter((result) => result.status === "fulfilled").length !== 1) {
+    throw new Error("Somente uma aprovação simultânea deve consumir o Pix");
+  }
+  const subscription = await getDoc(doc(student, "subscriptions/student"));
+  if (subscription.data()?.expiresAt.toMillis() !== renewedUntil.toMillis()) {
+    throw new Error("A assinatura deve ser renovada uma única vez");
+  }
   await assertSucceeds(setDoc(doc(student, "users/student/missions", m.id), m));
   await assertFails(
     getDoc(
@@ -563,4 +605,39 @@ it("permite desativar cobrança sem exigir chave Pix e rejeita contratação des
   await assertSucceeds(setDoc(doc(admin, "billing/config"), { enabled: false, name: "Mensal", priceCents: 0, days: 30, pixKey: "", recipient: "" }));
   const student = env.authenticatedContext("no-charge", { email: "no-charge@example.com" }).firestore();
   await assertFails(setDoc(doc(student, "paymentRequests/disabled"), { uid: "no-charge", email: "no-charge@example.com", status: "pending", priceCents: 0, days: 30, planName: "Mensal", payerName: "Aluno", reference: "E123", createdAt: serverTimestamp() }));
+});
+
+it("restringe a atribuição de trilhas ao gestor e preserva a trilha da missão", async () => {
+  const { serverTimestamp, deleteDoc } = await import("firebase/firestore");
+  const uid = "track-student";
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "admins/track-manager"), { granted: true });
+    await setDoc(doc(context.firestore(), "users", uid), {
+      name: "Aluno", email: "trilha@example.com", createdAt: new Date().toISOString(),
+    });
+    await setDoc(doc(context.firestore(), "trials", uid), {
+      startedAt: (await import("firebase/firestore")).Timestamp.now(),
+    });
+  });
+  const manager = env.authenticatedContext("track-manager", {
+    email: "getuliopedromoreirafilho@gmail.com",
+  }).firestore();
+  const student = env.authenticatedContext(uid).firestore();
+  const stranger = env.authenticatedContext("other-track-student").firestore();
+  const assignment = (database: typeof student) => doc(database, "trainingAssignments", uid);
+  const value = { track: "driver", updatedBy: "track-manager", updatedAt: serverTimestamp() };
+  await assertFails(setDoc(assignment(student), value));
+  await assertFails(setDoc(assignment(manager), { ...value, track: "unknown" }));
+  await assertSucceeds(setDoc(assignment(manager), value));
+  await assertSucceeds(getDoc(assignment(student)));
+  await assertFails(getDoc(assignment(stranger)));
+  await assertFails(deleteDoc(assignment(student)));
+
+  const mission = { ...createMission(defaults, 2, { track: "driver" }), revision: 1 };
+  const ref = doc(student, "users", uid, "missions", mission.id);
+  await assertSucceeds(setDoc(ref, mission));
+  await assertFails(updateDoc(ref, { track: "leader", revision: 2 }));
+  await assertSucceeds(updateDoc(ref, { checks: { "0:0": true }, revision: 2 }));
+  await assertSucceeds(deleteDoc(assignment(manager)));
+  await assertSucceeds(getDoc(ref));
 });
