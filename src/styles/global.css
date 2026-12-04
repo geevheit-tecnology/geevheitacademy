@@ -99,16 +99,11 @@ small {
   white-space: nowrap;
   letter-spacing: -0.7px;
 }
-.brand b {
-  color: #719142;
-}
-.brand-icon {
-  background: var(--green);
-  color: var(--lime);
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  flex: none;
   border-radius: 9px;
-  padding: 9px;
-  display: flex;
-  margin-right: 3px;
 }
 .public-header {
   display: flex;
@@ -1401,8 +1396,9 @@ summary {
     font-size: 16px;
     gap: 4px;
   }
-  .brand-icon {
-    padding: 6px;
+  .brand-logo {
+    width: 30px;
+    height: 30px;
   }
   .small-button {
     font-size: 10px;
@@ -3604,4 +3600,32 @@ footer .developer-credit {
   height: auto;
   max-height: min(72vh, 540px);
   object-fit: contain;
+}
+
+.legal-page {
+  max-width: 48rem;
+  margin: 2rem auto;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.cookie-notice {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 1001;
+  max-width: min(28rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid #bec9d5;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #19263a;
+  box-shadow: 0 0.5rem 2rem #12203926;
+}
+
+.cookie-notice p {
+  margin: 0 0 0.75rem;
 }

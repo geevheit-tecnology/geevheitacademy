@@ -6,6 +6,7 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { doc, writeBatch, serverTimestamp } from "firebase/firestore";
+import { termsVersion } from "../../domain/legal";
 import { auth, db } from "../../services/firebase";
 function service() {
   if (!auth)
@@ -25,8 +26,10 @@ export async function register(name: string, email: string, password: string) {
     const batch = writeBatch(db);
     batch.set(doc(db, "users", credential.user.uid), {
       name,
-      email,
+      email: credential.user.email ?? email,
       createdAt: new Date().toISOString(),
+      termsVersion,
+      termsAcceptedAt: serverTimestamp(),
     });
     batch.set(doc(db, "trials", credential.user.uid), {
       startedAt: serverTimestamp(),
@@ -36,14 +39,20 @@ export async function register(name: string, email: string, password: string) {
 }
 export const login = (email: string, password: string) =>
   signInWithEmailAndPassword(service(), email, password);
-export const resetPassword = (email: string) =>
-  sendPasswordResetEmail(service(), email);
+export async function resetPassword(email: string) {
+  try {
+    await sendPasswordResetEmail(service(), email);
+  } catch (error) {
+    if ((error as { code?: string })?.code !== "auth/user-not-found")
+      throw error;
+  }
+}
 export const logout = () => signOut(service());
 export function errorMessage(error: unknown) {
   const code = (error as { code?: string })?.code;
   const messages: Record<string, string> = {
     "auth/configuration-not-found":
-      "O administrador precisa ativar E-mail/senha no projeto Firebase TransportSim 360.",
+      "O administrador precisa ativar E-mail/senha no Firebase do GeevAcademyLog.",
     "auth/operation-not-allowed":
       "Login por e-mail e senha ainda não habilitado no Firebase.",
     "auth/unauthorized-domain":
@@ -64,7 +73,7 @@ export function errorMessage(error: unknown) {
   };
   return (
     (code && messages[code]) ||
-    (error instanceof Error
+    (error instanceof Error && !code
       ? error.message
       : "Não foi possível concluir a operação.")
   );

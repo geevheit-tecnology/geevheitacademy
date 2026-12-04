@@ -17,6 +17,9 @@ import { HistoryPage } from "./pages/workspace/HistoryPage";
 import { Profile } from "./pages/workspace/Profile";
 import { ServicesProvider } from "./services/ServicesContext";
 import { missionRepository } from "./repositories/FirestoreMissionRepository";
+import { Legal } from "./pages/Legal";
+import { legalLinks } from "./domain/legal";
+import { CookieNotice } from "./components/CookieNotice";
 import "./styles/global.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -25,6 +28,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Landing />} />
+            {legalLinks.map(([slug]) => <Route key={slug} path={`/${slug}`} element={<Legal page={slug} />} />)}
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/cadastro" element={<AuthPage mode="register" />} />
             <Route path="/recuperar" element={<AuthPage mode="reset" />} />
@@ -78,6 +82,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
               }
             />
           </Routes>
+          <CookieNotice />
         </AuthProvider>
       </ServicesProvider>
     </BrowserRouter>

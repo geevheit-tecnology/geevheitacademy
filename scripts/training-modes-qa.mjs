@@ -89,6 +89,7 @@ try {
     .getByLabel("E-mail", { exact: true })
     .fill(`training-${Date.now()}@example.com`);
   await page.getByLabel("Senha", { exact: true }).fill("TrainingQa123!");
+  await page.getByRole("checkbox", { name: /Aceito os/ }).check();
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await expect(page).toHaveURL(`${base}/app`);
   await page.goto(`${base}/app/assinatura`);

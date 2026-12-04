@@ -57,6 +57,7 @@ try {
   await page.getByLabel("Nome", { exact: true }).fill("QA Automatizado");
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(password);
+  await page.getByRole("checkbox", { name: /Aceito os/ }).check();
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await expect(page).toHaveURL(/\/app$/, { timeout: 30000 });
   created = true;

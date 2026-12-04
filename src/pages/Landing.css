@@ -1,0 +1,187 @@
+.marketing-main .hero {
+  background: radial-gradient(ellipse at 82% 40%, #ddedc6 0%, transparent 65%);
+}
+
+.marketing-main .hero h1 {
+  max-width: 11ch;
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+.marketing-main .hero-copy > p {
+  font-size: 1.0625rem;
+}
+
+.marketing-main .hero-copy .pill {
+  color: #285436;
+  letter-spacing: 0.035em;
+  font-size: 0.875rem;
+}
+
+.training-ticker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem clamp(0.75rem, 5vw, 4rem);
+  background: #15382b;
+  color: #f1f7e7;
+  border-block: 1px solid #375b43;
+}
+
+.training-ticker-window {
+  container-type: inline-size;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 4%,
+    black 96%,
+    transparent
+  );
+}
+
+.training-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: training-ticker-slide 32s linear infinite;
+}
+
+.training-ticker:hover .training-ticker-track,
+.training-ticker-track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+@keyframes training-ticker-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.training-ticker ul {
+  display: flex;
+  min-width: 100cqw;
+  justify-content: space-around;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0 0.65rem 0 0;
+  margin: 0;
+  list-style: none;
+}
+
+.training-ticker li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid #709471;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.training-ticker li svg {
+  color: #c8e58d;
+}
+
+.training-ticker button,
+.training-carousel-header button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.training-carousel {
+  min-width: 0;
+}
+
+.training-carousel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.training-carousel-header h3 {
+  margin: 0;
+}
+
+.training-carousel-header > div {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.training-carousel-header button:hover {
+  background: #dfebd9;
+}
+
+.training-carousel-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78%, 21rem);
+  gap: 0.85rem;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: inline mandatory;
+  scroll-behavior: smooth;
+  scrollbar-color: #648556 #e0ebda;
+}
+
+.training-carousel-track li {
+  scroll-snap-align: start;
+  border: 1px solid #c6d6bd;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.training-carousel-track img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+.training-carousel-track li > div {
+  padding: 0.85rem 1rem;
+}
+
+.training-carousel-track h4 {
+  margin: 0 0 0.35rem;
+}
+
+.training-carousel-track li p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .training-ticker-track {
+    animation: none;
+  }
+  .training-ticker-window {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .training-ticker button,
+  .training-ticker ul[aria-hidden="true"] {
+    display: none;
+  }
+  .training-carousel-track {
+    scroll-behavior: auto;
+  }
+}

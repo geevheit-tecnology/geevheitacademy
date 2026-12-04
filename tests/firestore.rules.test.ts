@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { beforeAll, afterAll, it } from "vitest";
 import { createMission, defaults } from "../src/domain/mission";
 let env: RulesTestEnvironment;
@@ -39,16 +39,17 @@ it("nega não autenticados e acesso a UID alheio", async () => {
     getDoc(doc(env.authenticatedContext("bob").firestore(), "users/alice")),
   );
 });
-it("permite perfil próprio e rejeita campos extras", async () => {
-  const db = env.authenticatedContext("alice").firestore();
-  await assertSucceeds(
-    setDoc(doc(db, "users/alice"), {
-      name: "Alice",
-      email: "alice@example.com",
-      createdAt: new Date().toISOString(),
-    }),
-  );
-  await assertFails(updateDoc(doc(db, "users/alice"), { admin: true }));
+it("vincula o perfil ao e-mail autenticado e protege o registro de aceite", async () => {
+  const db = env.authenticatedContext("alice", { email: "alice@example.com" }).firestore();
+  const ref = doc(db, "users/alice");
+  const profile = { name: "Alice", email: "alice@example.com", createdAt: new Date().toISOString() };
+  const acceptance = { termsVersion: "2026-12-03", termsAcceptedAt: serverTimestamp() };
+  await assertFails(setDoc(ref, { ...profile, email: "outro@example.com", ...acceptance }));
+  await assertFails(setDoc(ref, { ...profile, termsVersion: "2026-12-03" }));
+  await assertSucceeds(setDoc(ref, { ...profile, ...acceptance }));
+  await assertFails(updateDoc(ref, { termsAcceptedAt: serverTimestamp() }));
+  await assertFails(updateDoc(ref, { admin: true }));
+  await assertSucceeds(updateDoc(ref, { name: "Alice Silva" }));
 });
 it("valida missão, revisão e parâmetros imutáveis", async () => {
   const db = env.authenticatedContext("alice").firestore();

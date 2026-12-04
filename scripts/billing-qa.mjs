@@ -1,6 +1,9 @@
 // Isolated local Firebase emulators only. No production data or payments.
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { chromium, expect } from "@playwright/test";
+const screenshotDir = process.env.BILLING_QA_SCREENSHOT_DIR || "docs/qa";
 const project = "demo-transportsim360";
 const base = "http://localhost:5176";
 const server = spawn(
@@ -30,13 +33,18 @@ try {
   });
   const page = await browser.newPage({
     viewport: { width: 1366, height: 900 },
+    reducedMotion: "reduce",
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
+  await page.getByRole("button", { name: "Entendi" }).click();
+  await page.goto(`${base}/reembolso`);
+  await expect(page.getByRole("heading", { name: "Política de Reembolso" })).toBeVisible();
+  await page.goto(base);
   await expect(page.locator(".hero-visual")).toHaveCSS("transform", "none");
   await page.screenshot({
-    path: "docs/qa/billing-landing-desktop.png",
+    path: join(screenshotDir, "billing-landing-desktop.png"),
     fullPage: true,
   });
   const password = "BillingQa12345!";
@@ -46,6 +54,7 @@ try {
     await target.getByLabel("Nome", { exact: true }).fill(name);
     await target.getByLabel("E-mail", { exact: true }).fill(address);
     await target.getByLabel("Senha", { exact: true }).fill(password);
+    await target.getByRole("checkbox", { name: /Aceito os/ }).check();
     await target.getByRole("button", { name: "Criar minha conta" }).click();
     await expect(target).toHaveURL(
       `${base}/${address === email ? "admin" : "app"}`,
@@ -147,7 +156,7 @@ try {
     student.getByRole("button", { name: "Pagamento aguardando conferência" }),
   ).toBeDisabled();
   await student.screenshot({
-    path: "docs/qa/billing-student-mobile.png",
+    path: join(screenshotDir, "billing-student-mobile.png"),
     fullPage: true,
   });
   await page.getByRole("button", { name: /^Pagamentos/ }).click();
@@ -160,6 +169,17 @@ try {
     "assinatura liberada",
   );
   await expect(student.getByText("Acesso liberado até")).toBeVisible();
+  await expect(student.getByText(/Pagamento confirmado/)).toBeVisible();
+  await student.goto(`${base}/app/perfil`);
+  const [download] = await Promise.all([
+    student.waitForEvent("download"),
+    student.getByRole("button", { name: "Exportar meus dados" }).click(),
+    expect(student.getByText("Exportação gerada.")).toBeVisible(),
+  ]);
+  const exported = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(exported.identity.email).toBe(studentEmail);
+  expect(exported.account.users.termsVersion).toBeTruthy();
+  expect(exported.payments.map((payment) => payment.data.status)).toContain("approved");
   await student.goto(`${base}/app/nova`);
   await expect(student).toHaveURL(`${base}/app/nova`);
   await expect(
@@ -260,7 +280,7 @@ try {
     "Controles gerais atualizados.",
   );
   await page.screenshot({
-    path: "docs/qa/admin-general-desktop.png",
+    path: join(screenshotDir, "admin-general-desktop.png"),
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -270,7 +290,7 @@ try {
     ),
   ).toBe(true);
   await page.screenshot({
-    path: "docs/qa/admin-general-mobile.png",
+    path: join(screenshotDir, "admin-general-mobile.png"),
     fullPage: true,
   });
   if (errors.length) throw Error(errors.join("\n"));

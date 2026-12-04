@@ -32,7 +32,7 @@ export function PixQrCode({
     try {
       return generatePixPayload({
         key: pixKey,
-        name: recipient || "TransportSim 360",
+        name: recipient || "GeevAcademyLog",
         amount,
         city: "SAO PAULO",
       });

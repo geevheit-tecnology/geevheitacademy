@@ -94,7 +94,7 @@ service cloud.firestore {
   }
   function owner(uid) { return request.auth != null && request.auth.uid == uid; }
   function text(v,n) { return v is string && v.size() > 0 && v.size() <= n; }
-  function profile() { let d=request.resource.data; return d.keys().hasAll(['name','email','createdAt']) && d.keys().hasOnly(['name','email','createdAt']) && text(d.name,100) && text(d.email,254) && text(d.createdAt,40); }
+  function profile() { let d=request.resource.data; return d.keys().hasAll(['name','email','createdAt']) && d.keys().hasOnly(['name','email','createdAt','termsVersion','termsAcceptedAt']) && text(d.name,100) && text(d.email,254) && text(d.createdAt,40); }
   function lastStep(d) { return d.schemaVersion == 1 ? 19 : d.get('mode','complete') == 'commercial' ? 11 : d.get('mode','complete') == 'transport' ? 34 : 39; }
   function firstStep(d) { return d.schemaVersion == 2 && d.get('mode','complete') == 'transport' ? 25 : 0; }
   function departure(d) { return d.schemaVersion == 1 ? 8 : 25; }
@@ -156,8 +156,12 @@ service cloud.firestore {
   match /users/{uid} {
    allow read: if owner(uid) || admin();
    allow delete: if owner(uid) || admin();
-   allow create: if owner(uid) && !blocked(uid) && profile();
-   allow update: if (owner(uid) && profile() && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.email == resource.data.email) || (admin() && profile() && request.resource.data.createdAt == resource.data.createdAt);
+   allow create: if owner(uid) && !blocked(uid) && profile() &&
+     request.resource.data.email == request.auth.token.email &&
+     ((!('termsVersion' in request.resource.data) && !('termsAcceptedAt' in request.resource.data)) ||
+      (request.resource.data.termsVersion == '2026-12-03' && request.resource.data.termsAcceptedAt == request.time));
+   allow update: if !request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion','termsAcceptedAt']) &&
+     ((owner(uid) && profile() && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.email == resource.data.email) || (admin() && profile() && request.resource.data.createdAt == resource.data.createdAt));
    match /missions/{id} {
     allow read,delete: if owner(uid) || admin();
     allow create: if createMissionAllowed(uid,id);

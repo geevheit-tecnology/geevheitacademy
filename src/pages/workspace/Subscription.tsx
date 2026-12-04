@@ -9,6 +9,7 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  Timestamp,
   where,
 } from "firebase/firestore";
 import { useAuth } from "../../features/auth/AuthContext";
@@ -17,6 +18,22 @@ import { db } from "../../services/firebase";
 import { PixQrCode } from "../../components/PixQrCode";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Clock, ArrowRight } from "lucide-react";
+type PaymentHistory = {
+  id: string;
+  planName: string;
+  priceCents: number;
+  status: string;
+  createdAt?: Timestamp;
+  reviewedAt?: Timestamp;
+};
+
+const paymentLabels: Record<string, string> = {
+  pending: "Aguardando conferência",
+  approved: "Pagamento confirmado",
+  rejected: "Pagamento não confirmado",
+  canceled: "Pedido cancelado",
+};
+
 export function Subscription() {
   const { user } = useAuth();
   const {
@@ -35,15 +52,18 @@ export function Subscription() {
   } = useBilling();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [payments, setPayments] = useState<PaymentHistory[]>([]);
+  const pending = payments.some((payment) => payment.status === "pending");
   const [payerName, setPayerName] = useState("");
   const [reference, setReference] = useState("");
   useEffect(() => {
     if (!db || !user) return;
     return onSnapshot(
       query(collection(db, "paymentRequests"), where("uid", "==", user.uid)),
-      (snap) =>
-        setPending(snap.docs.some((d) => d.data().status === "pending")),
+      (snap) => setPayments(snap.docs
+        .map((doc) => ({ ...(doc.data() as Omit<PaymentHistory, "id">), id: doc.id }))
+        .sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0))),
+
       () => setMessage("Não foi possível carregar seus pagamentos."),
     );
   }, [user]);
@@ -286,6 +306,22 @@ export function Subscription() {
           {message}
         </p>
       )}
+      <section className="panel" aria-labelledby="payment-history">
+        <h2 id="payment-history">Histórico de pagamentos</h2>
+        <p>Renovação por Pix manual. <Link to="/reembolso">Solicitar reembolso</Link></p>
+        {payments.length === 0 && <p>Nenhum pedido disponível.</p>}
+        {payments.length > 0 && (
+          <ul>
+            {payments.map((payment) => (
+              <li key={payment.id}>
+                <strong>{payment.planName} · {currency(payment.priceCents)}</strong>
+                <p>{paymentLabels[payment.status] ?? "Status indisponível"}{payment.reviewedAt && ` · ${payment.reviewedAt.toDate().toLocaleDateString("pt-BR")}`}</p>
+                <small>Pedido {payment.id}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </section>
   );
 }

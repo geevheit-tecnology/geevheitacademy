@@ -1,6 +1,7 @@
+import { Brand } from "../components/Brand";
 import { isAdminEmail } from "../domain/adminAccess";
 import { FooterCredit } from "../components/FooterCredit";
-import { ArrowRight, Truck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
@@ -18,14 +19,13 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "reset" }) {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;
-  const destination =
-    isAdminEmail(user?.email)
-      ? typeof from === "string" && from.startsWith("/app/")
-        ? from
-        : "/admin"
-      : typeof from === "string" && from.startsWith("/app")
-        ? from
-        : "/app";
+  const destination = isAdminEmail(user?.email)
+    ? typeof from === "string" && from.startsWith("/app/")
+      ? from
+      : "/admin"
+    : typeof from === "string" && from.startsWith("/app")
+      ? from
+      : "/app";
   if (user && !busy) return <Navigate to={destination} />;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,9 +35,13 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "reset" }) {
     try {
       const email = String(data.get("email"));
       const password = String(data.get("password"));
-      if (mode === "register")
-        await register(String(data.get("name")), email, password);
-      else if (mode === "reset") {
+      if (mode === "register") {
+        if (data.get("terms") !== "on") {
+          setMessage("Aceite os Termos de Uso para criar sua conta.");
+          return;
+        }
+        await register(String(data.get("name")).trim(), email, password);
+      } else if (mode === "reset") {
         await resetPassword(email);
         setMessage(
           "Se o e-mail estiver cadastrado, você receberá as instruções.",
@@ -62,9 +66,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "reset" }) {
   return (
     <main className="auth-layout">
       <section className="auth-story">
-        <Link className="brand" to="/">
-          <Truck /> TransportSim <b>360</b>
-        </Link>
+        <Brand />
         <span className="eyebrow">ACADEMIA DE LOGÍSTICA</span>
         <h1>Grandes operações começam com boas decisões.</h1>
         <p>
@@ -128,6 +130,21 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "reset" }) {
                   mode === "login" ? "current-password" : "new-password"
                 }
               />
+            </label>
+          )}
+          {mode === "register" && (
+            <label>
+              <span>
+                <input type="checkbox" name="terms" required /> Aceito os{" "}
+                <Link to="/termos" target="_blank" rel="noopener">
+                  Termos de Uso
+                </Link>
+                . Consulte a{" "}
+                <Link to="/privacidade" target="_blank" rel="noopener">
+                  Política de Privacidade
+                </Link>
+                .
+              </span>
             </label>
           )}
           <button className="primary" disabled={busy || !configured}>
