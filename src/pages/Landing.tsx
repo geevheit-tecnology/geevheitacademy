@@ -11,6 +11,8 @@ import {
   Truck,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { TrainingCarousel, TrainingTicker } from "../components/LandingTraining";
+import "./Landing.css";
 import { AnimatedRoutePreview } from "../components/AnimatedRoutePreview";
 
 export function Landing() {
@@ -61,23 +63,18 @@ export function Landing() {
           <ArrowRight size={16} />
         </Link>
       </header>
-      <main>
+      <main className="marketing-main">
         <section className="hero">
           <div className="hero-copy">
             <span className="pill">
-              <i /> APRENDER. DECIDIR. EVOLUIR.
+              Simulador de logística
             </span>
             <h1>
-              Na logística,
-              <br />
-              cada decisão
-              <br />
-              <em>move o resultado.</em>
+              Treine uma operação de <em>transporte completa.</em>
             </h1>
             <p>
-              Da captação do cliente à negociação, frota, entrega e recebimento:
-              viva uma operação de transporte completa, antes de assumir uma de
-              verdade.
+              Negocie o frete, planeje a rota e acompanhe a entrega. Ao final,
+              veja como suas decisões afetaram prazo, custo e margem.
             </p>
             <div className="actions">
               <Link className="primary" to="/cadastro">
@@ -139,22 +136,13 @@ export function Landing() {
             <div className="floating-note">
               <ShieldCheck />
               <div>
-                <b>Experiência prática. Risco zero.</b>
+                <b>Simulação de treinamento</b>
                 <small>Dados e documentos de treinamento.</small>
               </div>
             </div>
           </div>
         </section>
-        <section className="trust-strip reveal-on-scroll">
-          <span>UMA VISÃO DE PONTA A PONTA</span>
-          <b>Comercial</b>
-          <ArrowRight />
-          <b>Operação</b>
-          <ArrowRight />
-          <b>Entrega</b>
-          <ArrowRight />
-          <b>Financeiro</b>
-        </section>
+        <TrainingTicker />
         <section className="section reveal-on-scroll" id="metodo">
           <div className="section-title">
             <div>
@@ -174,27 +162,23 @@ export function Landing() {
             {[
               {
                 icon: Route,
-                n: "01",
                 title: "Planeje com critério",
                 text: "Negocie o frete, escolha a rota e confira o orçamento antes da partida.",
               },
               {
                 icon: Truck,
-                n: "02",
                 title: "Opere com confiança",
                 text: "Confira documentos, libere o veículo e resolva ocorrências durante a viagem.",
               },
               {
                 icon: ChartNoAxesCombined,
-                n: "03",
                 title: "Aprenda com o resultado",
                 text: "Feche a operação e descubra como suas decisões impactaram custos e desempenho.",
               },
             ].map((f) => (
-              <article className="feature-card" key={f.n}>
+              <article className="feature-card" key={f.title}>
                 <div>
                   <f.icon />
-                  <span>{f.n}</span>
                 </div>
                 <h3>{f.title}</h3>
                 <p>{f.text}</p>
@@ -218,22 +202,7 @@ export function Landing() {
               Criar minha primeira missão <ArrowRight size={18} />
             </Link>
           </div>
-          <div className="learning-list">
-            {[
-              "Captação, cadastro e análise do cliente",
-              "Custos, proposta, negociação e contrato",
-              "Dimensionamento da frota e programação",
-              "Documentação e liberação operacional",
-              "Jornada, custos e tratamento de ocorrências",
-              "Aceite, comprovante, faturamento e recebimento",
-            ].map((s, i) => (
-              <div key={s}>
-                <span>0{i + 1}</span>
-                {s}
-                <Check size={20} />
-              </div>
-            ))}
-          </div>
+          <TrainingCarousel />
         </section>
         <section className="section training-benefits reveal-on-scroll" id="treine-sua-equipe">
           <span className="eyebrow">
@@ -279,8 +248,8 @@ export function Landing() {
                 : "Sua equipe pronta para a próxima operação."}
             </h2>
             <p>
-              Explore os três modos de treinamento. Sem cartão, sem cobrança
-              automática e com cancelamento a qualquer momento.
+              Explore os três modos de treinamento. Se quiser continuar depois do teste,
+              você pode contratar por Pix manual.
             </p>
             <ul>
               <li>Comercial, transporte ou operação completa</li>
