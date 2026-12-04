@@ -1,3 +1,4 @@
+import { Brand } from "../components/Brand";
 import { useEffect } from "react";
 import { currency, useBilling } from "../services/billing";
 import { FooterCredit } from "../components/FooterCredit";
@@ -39,12 +40,7 @@ export function Landing() {
   return (
     <>
       <header className="public-header">
-        <Link className="brand" to="/">
-          <span className="brand-icon">
-            <Truck size={23} />
-          </span>
-          TransportSim <b>360</b>
-        </Link>
+        <Brand />
         <nav>
           <a href="#metodo">Como funciona</a>
           <a href="#aprendizado">O que você aprende</a>
@@ -302,10 +298,7 @@ export function Landing() {
         </section>
       </main>
       <footer>
-        <Link className="brand" to="/">
-          <Truck />
-          TransportSim <b>360</b>
-        </Link>
+        <Brand />
         <p>Preparando pessoas. Movendo conhecimento.</p>
         <Link to="/app/assinatura">Assinatura e Pix</Link>
         <a

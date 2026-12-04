@@ -1,9 +1,10 @@
+import { Brand } from "../components/Brand";
 import { FooterCredit } from "../components/FooterCredit";
 import { AdminStudents } from "../components/admin/AdminStudents";
 import { AdminOverview } from "../components/admin/AdminOverview";
 import { AdminHistory } from "../components/admin/AdminHistory";
 import { auditDocument, auditEntry } from "../services/adminControl";
-import { Truck, ShieldCheck, LogOut } from "lucide-react";
+import { ShieldCheck, LogOut } from "lucide-react";
 import { logout } from "../features/auth/authService";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -188,9 +189,7 @@ export function Admin() {
   return (
     <div className="admin-layout">
       <aside className="admin-sidebar">
-        <Link className="brand" to="/">
-          <Truck /> TransportSim <b>360</b>
-        </Link>
+        <Brand />
         <span className="admin-role">
           <ShieldCheck size={18} /> ADMINISTRADOR GERAL
         </span>

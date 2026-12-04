@@ -1,3 +1,4 @@
+import { Brand } from "../components/Brand";
 import { watchTrackAssignment } from "../services/trackAssignment";
 import type { LearningTrack } from "../domain/learningTracks";
 import { useBilling } from "../services/billing";
@@ -11,7 +12,6 @@ import {
   Plus,
   Settings,
   ShieldCheck,
-  Truck,
   UserRound,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -60,10 +60,7 @@ export function Workspace() {
   return (
     <div className={`workspace ${presentation ? "presentation" : ""}`}>
       <aside className="sidebar">
-        <Link className="brand" to="/">
-          <Truck />
-          TransportSim <b>360</b>
-        </Link>
+        <Brand />
         <small>SEU AMBIENTE DE APRENDIZADO</small>
         <nav>
           {[

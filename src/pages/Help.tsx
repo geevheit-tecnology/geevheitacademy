@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 export function Help() {
   return (
     <main className="help section">
-      <Link to="/">← TransportSim 360</Link>
+      <Link to="/">← GeevAcademyLog</Link>
       <span className="eyebrow">CENTRAL DE AJUDA</span>
       <h1>Uma transportadora. Quarenta processos.</h1>
       <p>

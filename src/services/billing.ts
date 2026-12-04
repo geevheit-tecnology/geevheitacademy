@@ -13,7 +13,7 @@ export type BillingConfig = {
 };
 export const defaultBilling: BillingConfig = {
   enabled: false,
-  name: "Assinatura TransportSim 360",
+  name: "Assinatura GeevAcademyLog",
   priceCents: 0,
   days: 30,
   pixKey: "",

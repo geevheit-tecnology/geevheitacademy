@@ -12,7 +12,7 @@ export function Manual() {
       </span>
       <h1>Uma equipe preparada começa pela prática.</h1>
       <p className="manual-lead">
-        O TransportSim 360 permite praticar as decisões de uma transportadora em
+        O GeevAcademyLog permite praticar as decisões de uma transportadora em
         um ambiente de treinamento, com consequências visíveis em custo, prazo e
         qualidade.
       </p>

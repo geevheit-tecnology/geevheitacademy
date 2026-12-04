@@ -1,6 +1,7 @@
+import { Brand } from "../components/Brand";
 import { isAdminEmail } from "../domain/adminAccess";
 import { FooterCredit } from "../components/FooterCredit";
-import { ArrowRight, Truck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../features/auth/AuthContext";
@@ -62,9 +63,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "reset" }) {
   return (
     <main className="auth-layout">
       <section className="auth-story">
-        <Link className="brand" to="/">
-          <Truck /> TransportSim <b>360</b>
-        </Link>
+        <Brand />
         <span className="eyebrow">ACADEMIA DE LOGÍSTICA</span>
         <h1>Grandes operações começam com boas decisões.</h1>
         <p>

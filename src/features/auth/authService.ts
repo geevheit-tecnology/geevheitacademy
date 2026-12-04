@@ -43,7 +43,7 @@ export function errorMessage(error: unknown) {
   const code = (error as { code?: string })?.code;
   const messages: Record<string, string> = {
     "auth/configuration-not-found":
-      "O administrador precisa ativar E-mail/senha no projeto Firebase TransportSim 360.",
+      "O administrador precisa ativar E-mail/senha no Firebase do GeevAcademyLog.",
     "auth/operation-not-allowed":
       "Login por e-mail e senha ainda não habilitado no Firebase.",
     "auth/unauthorized-domain":
