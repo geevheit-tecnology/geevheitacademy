@@ -25,8 +25,8 @@ export function FooterCredit() {
         </a>
       </p>
       <p>
-        [Geevheit Software Solutions] · [CNPJ] · [Endereço] ·{" "}
-        <a href={`mailto:${supportEmail}`}>[{supportEmail}]</a>
+        Geevheit · São Paulo, SP ·{" "}
+        <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
       </p>
       <nav aria-label="Informações legais" className="legal-links">
         {legalLinks.map(([slug, name]) => (

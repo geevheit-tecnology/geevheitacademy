@@ -13,7 +13,7 @@ export type BillingConfig = {
 };
 export const defaultBilling: BillingConfig = {
   enabled: false,
-  name: "Assinatura GeevAcademyLog",
+  name: "Assinatura AcademyLog",
   priceCents: 0,
   days: 30,
   pixKey: "",

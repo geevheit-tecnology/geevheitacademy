@@ -63,7 +63,7 @@ export async function exportAccountData(user: User) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "geevacademylog-meus-dados.json";
+  link.download = "academylog-meus-dados.json";
   document.body.appendChild(link);
   link.click();
   link.remove();

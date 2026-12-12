@@ -5,7 +5,7 @@ import { legalLinks, supportEmail, termsVersion } from "../domain/legal";
 
 const paragraphs = {
   termos: [
-    "O GeevAcademyLog é um simulador educacional de logística. Use dados fictícios nas missões e mantenha suas credenciais protegidas.",
+    "O AcademyLog é um simulador educacional de logística. Use dados fictícios nas missões e mantenha suas credenciais protegidas.",
     "O plano informa preço e duração antes do Pix. O acesso pago começa após a confirmação e a renovação exige novo pagamento manual. Cancele em Minha assinatura para interromper novos pedidos e manter o período vigente.",
   ],
   privacidade: [

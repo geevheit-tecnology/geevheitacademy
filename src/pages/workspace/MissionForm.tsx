@@ -7,7 +7,7 @@ import {
 import { RoutePlanner } from "../../components/RoutePlanner";
 import { useMissionRepository } from "../../services/ServicesContext";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   useNavigate,
   useOutletContext,
@@ -28,6 +28,28 @@ import {
 } from "../../repositories/FirestoreMissionRepository";
 import { type WorkspaceContext } from "./shared";
 type ParameterKey = Exclude<keyof MissionInput, "routePlan">;
+const numberConstraints: Partial<
+  Record<ParameterKey, { min: number; max?: number }>
+> = {
+  freight: { min: 0 },
+  distance: { min: 0.01, max: 10000 },
+  speed: { min: 1, max: 80 },
+  consumption: { min: 0.01, max: 30 },
+  diesel: { min: 0.01, max: 100 },
+  toll: { min: 0 },
+  driverHourly: { min: 0 },
+  maintenance: { min: 0 },
+  daily: { min: 0 },
+  food: { min: 0 },
+  miscellaneous: { min: 0 },
+  loading: { min: 0 },
+  unloading: { min: 0 },
+  pauseEvery: { min: 0.25 },
+  pauseDuration: { min: 0 },
+  shiftHours: { min: 0.25 },
+  restHours: { min: 0 },
+  deadline: { min: 0.01 },
+};
 const labels: Record<ParameterKey, string> = {
   name: "Nome da missão",
   client: "Cliente",
@@ -57,6 +79,33 @@ const labels: Record<ParameterKey, string> = {
   restHours: "Descanso entre jornadas (h)",
   deadline: "Prazo total (h)",
 };
+type FormDraft = {
+  [K in ParameterKey]: string;
+} & { routePlan?: MissionInput["routePlan"] };
+
+function toDraft(input: MissionInput): FormDraft {
+  const draft = {} as FormDraft;
+  for (const key of Object.keys(defaults) as ParameterKey[]) {
+    draft[key] = String(input[key]);
+  }
+  if (input.routePlan) draft.routePlan = input.routePlan;
+  return draft;
+}
+
+function toMissionInput(draft: FormDraft): MissionInput {
+  const result: Record<string, unknown> = {};
+  for (const key of Object.keys(defaults) as ParameterKey[]) {
+    result[key] =
+      typeof defaults[key] === "number"
+        ? draft[key].trim() === ""
+          ? Number.NaN
+          : Number(draft[key].replace(",", "."))
+        : draft[key];
+  }
+  if (draft.routePlan) result.routePlan = draft.routePlan;
+  return result as MissionInput;
+}
+
 export function MissionForm({ settings = false }: { settings?: boolean }) {
   const { user } = useAuth();
   const missionRepository = useMissionRepository();
@@ -67,27 +116,43 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
   const requestedTrack =
     !settings && searchParams.get("trilha") === "atribuida";
   const track = requestedTrack ? assignedTrack : null;
-  const [values, setValues] = useState<MissionInput>(defaults);
+  const [draft, setDraft] = useState<FormDraft>(() => toDraft(defaults));
+  const editedRef = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState("");
   const [mode, setMode] = useState<TrainingMode>("complete");
-  const [expectedPackages, setExpectedPackages] = useState(100);
+  const [expectedPackages, setExpectedPackages] = useState("100");
+  const currentValues = toMissionInput(draft);
+
+  function updateField(key: ParameterKey, value: string) {
+    editedRef.current = true;
+    setFormError("");
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
+
   useEffect(() => {
-    if (user)
-      void loadSettings(user.uid)
-        .then((v) => {
-          if (v) {
-            const parsed = inputSchema.safeParse(v);
-            if (parsed.success) setValues(parsed.data);
-          }
-        })
-        .catch((e) => setMessage(errorMessage(e)));
+    if (!user) return;
+    let active = true;
+    void loadSettings(user.uid)
+      .then((v) => {
+        if (!active || editedRef.current || !v) return;
+        const parsed = inputSchema.safeParse(v);
+        if (parsed.success) setDraft(toDraft(parsed.data));
+      })
+      .catch((e) => {
+        if (active) setMessage(errorMessage(e));
+      });
+    return () => {
+      active = false;
+    };
   }, [user, setMessage]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!user || (requestedTrack && !track)) return;
     setBusy(true);
+    setFormError("");
     try {
-      const parsed = inputSchema.safeParse(values);
+      const parsed = inputSchema.safeParse(toMissionInput(draft));
       if (!parsed.success)
         throw Error(
           parsed.error.issues
@@ -98,6 +163,7 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
         await saveSettings(user.uid, parsed.data);
         setMessage("Configurações salvas na nuvem.");
       } else {
+        const packages = Number(expectedPackages);
         const saved = await missionRepository.save(
           user.uid,
           createMission(parsed.data, 2, {
@@ -105,7 +171,7 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
             ...(track
               ? { track }
               : mode === "transport"
-                ? { expectedPackages }
+                ? { expectedPackages: packages }
                 : {}),
           }),
         );
@@ -113,7 +179,9 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
         navigate(`/app/operacao/${saved.id}`);
       }
     } catch (e) {
-      setMessage(errorMessage(e));
+      const msg = errorMessage(e);
+      setFormError(msg);
+      setMessage(msg);
     } finally {
       setBusy(false);
     }
@@ -181,7 +249,10 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
               step="1"
               required
               value={expectedPackages}
-              onChange={(e) => setExpectedPackages(Number(e.target.value))}
+              onChange={(e) => {
+                setFormError("");
+                setExpectedPackages(e.target.value);
+              }}
             />
             <small>
               O transporte começa com carga, veículo e roteiro definidos. A
@@ -190,92 +261,104 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
           </label>
         )}
         <RoutePlanner
-          value={values}
-          onChange={setValues}
+          value={currentValues}
+          onChange={(next) => {
+            editedRef.current = true;
+            setFormError("");
+            setDraft((current) => ({
+              ...current,
+              origin: next.origin,
+              destination: next.destination,
+              distance: String(Number(next.distance.toFixed(2))),
+              routePlan: next.routePlan,
+            }));
+          }}
           disabled={busy || (requestedTrack && !track)}
         />
         <h2>Dados e parâmetros de treinamento</h2>
+        <p className="field-hint">
+          Origem, destino e distância são preenchidos automaticamente ao
+          calcular a rota acima. Os demais parâmetros podem ser editados
+          livremente.
+        </p>
         <div className="form-grid">
-          {(Object.keys(defaults) as ParameterKey[]).map((key) => (
-            <label key={key} htmlFor={`mission-${key}`}>
-              {labels[key]}
-              {key === "route" ? (
-                <select
-                  id={`mission-${key}`}
-                  aria-label={labels[key]}
-                  value={values.route}
-                  onChange={(e) => {
-                    const route = e.target.value as MissionInput["route"];
-                    const { routePlan: previousPlan, ...rest } = values;
-                    void previousPlan;
-                    setValues({
-                      ...rest,
-                      route,
-                      ...{
-                        distance: values.distance,
-                        speed: routes[route].speed,
-                        toll: routes[route].toll,
-                      },
-                    });
-                  }}
-                >
-                  {Object.entries(routes).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
-              ) : key === "difficulty" ? (
-                <select
-                  id={`mission-${key}`}
-                  aria-label={labels[key]}
-                  value={values.difficulty}
-                  onChange={(e) =>
-                    setValues({
-                      ...values,
-                      difficulty: e.target.value as MissionInput["difficulty"],
-                    })
-                  }
-                >
-                  {["Iniciante", "Intermediária", "Avançada"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id={`mission-${key}`}
-                  aria-label={labels[key]}
-                  readOnly={
-                    key === "origin" ||
-                    key === "destination" ||
-                    key === "distance"
-                  }
-                  required
-                  maxLength={100}
-                  type={typeof defaults[key] === "number" ? "number" : "text"}
-                  min={typeof defaults[key] === "number" ? 0 : undefined}
-                  step="any"
-                  value={values[key]}
-                  onChange={(e) =>
-                    setValues({
-                      ...values,
-                      [key]:
-                        typeof defaults[key] === "number"
-                          ? e.target.value === ""
-                            ? NaN
-                            : Number(e.target.value)
-                          : e.target.value,
-                    })
-                  }
-                />
-              )}
-            </label>
-          ))}
+          {(Object.keys(defaults) as ParameterKey[]).map((key) => {
+            const isReadOnly =
+              key === "origin" || key === "destination" || key === "distance";
+            const isNumber = typeof defaults[key] === "number";
+            const constraints = numberConstraints[key];
+            return (
+              <label key={key} htmlFor={`mission-${key}`}>
+                {labels[key]}
+                {key === "route" ? (
+                  <select
+                    id={`mission-${key}`}
+                    aria-label={labels[key]}
+                    value={draft.route}
+                    disabled={busy || (requestedTrack && !track)}
+                    onChange={(e) => {
+                      const route = e.target.value as MissionInput["route"];
+                      editedRef.current = true;
+                      setFormError("");
+                      setDraft((current) => ({
+                        ...current,
+                        route,
+                        speed: String(routes[route].speed),
+                        toll: String(routes[route].toll),
+                      }));
+                    }}
+                  >
+                    {Object.entries(routes).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : key === "difficulty" ? (
+                  <select
+                    id={`mission-${key}`}
+                    aria-label={labels[key]}
+                    value={draft.difficulty}
+                    disabled={busy || (requestedTrack && !track)}
+                    onChange={(e) => updateField("difficulty", e.target.value)}
+                  >
+                    {["Iniciante", "Intermediária", "Avançada"].map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={`mission-${key}`}
+                    aria-label={labels[key]}
+                    readOnly={isReadOnly}
+                    disabled={busy || (requestedTrack && !track)}
+                    required
+                    maxLength={isNumber ? undefined : 100}
+                    type={isNumber ? "number" : "text"}
+                    min={isNumber ? (constraints?.min ?? 0) : undefined}
+                    max={isNumber ? constraints?.max : undefined}
+                    step={isNumber ? "any" : undefined}
+                    value={draft[key]}
+                    onChange={(e) => updateField(key, e.target.value)}
+                  />
+                )}
+              </label>
+            );
+          })}
         </div>
         <div className="notice">
-          {difficultyRules[values.difficulty].description} A dificuldade e a
-          modalidade ficam fixas depois que a missão é criada.
+          {
+            difficultyRules[
+              (draft.difficulty as MissionInput["difficulty"]) || "Iniciante"
+            ].description
+          }{" "}
+          A dificuldade e a modalidade ficam fixas depois que a missão é criada.
         </div>
+        {formError && (
+          <div className="notice" role="alert">
+            {formError}
+          </div>
+        )}
         <div className="actions">
           <button
             className="primary"
@@ -297,8 +380,11 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
                   confirm(
                     "Restaurar os valores padrão? Clique em Salvar para sincronizar.",
                   )
-                )
-                  setValues(defaults);
+                ) {
+                  editedRef.current = true;
+                  setFormError("");
+                  setDraft(toDraft(defaults));
+                }
               }}
             >
               Restaurar padrões

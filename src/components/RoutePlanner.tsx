@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Route, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { CitySelect, type CityChoice } from "./CitySelect";
 import { sampleStops, type RouteStop } from "../domain/route";
@@ -14,6 +14,8 @@ export function RoutePlanner({
   onChange: (value: MissionInput) => void;
   disabled?: boolean;
 }) {
+  const latestValue = useRef(value);
+  latestValue.current = value;
   const [stops, setStops] = useState<CityChoice[]>(
     value.routePlan?.stops ?? sampleStops.map((s) => ({ ...s })),
   );
@@ -39,13 +41,14 @@ export function RoutePlanner({
       for (const stop of stops) {
         if (!stop.cityId) throw Error("Selecione a cidade de todos os pontos.");
         const known =
-          value.routePlan?.stops.find((s) => s.cityId === stop.cityId) ??
-          sampleStops.find((s) => s.cityId === stop.cityId);
+          latestValue.current.routePlan?.stops.find(
+            (s) => s.cityId === stop.cityId,
+          ) ?? sampleStops.find((s) => s.cityId === stop.cityId);
         resolved.push(known ?? (await locateCity(stop)));
       }
-      const plan = await calculateRoadRoute(resolved, value.route);
+      const plan = await calculateRoadRoute(resolved, latestValue.current.route);
       onChange({
-        ...value,
+        ...latestValue.current,
         origin: `${plan.stops[0].name}, ${plan.stops[0].uf}`,
         destination: `${plan.stops.at(-1)!.name}, ${plan.stops.at(-1)!.uf}`,
         distance: plan.legs.reduce((sum, leg) => sum + leg.distanceKm, 0),

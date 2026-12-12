@@ -1054,7 +1054,17 @@ summary {
 }
 .mission-form h2 {
   font-size: 21px;
-  margin-bottom: 30px;
+  margin-bottom: 10px;
+}
+.mission-form .field-hint {
+  margin: 0 0 22px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.mission-form input[readonly] {
+  background: #f3f6ee;
+  color: #556352;
+  cursor: default;
 }
 .sync {
   display: flex;

@@ -10,7 +10,7 @@ export function Brand() {
         width={38}
         height={38}
       />
-      GeevAcademyLog
+      AcademyLog
     </Link>
   );
 }

@@ -66,7 +66,7 @@ export function Profile() {
         pedido.
       </p>
       <a
-        href={`mailto:${supportEmail}?subject=${encodeURIComponent("Solicitação de exclusão de conta GeevAcademyLog")}`}
+        href={`mailto:${supportEmail}?subject=${encodeURIComponent("Solicitação de exclusão de conta AcademyLog")}`}
       >
         Solicitar exclusão da minha conta
       </a>
