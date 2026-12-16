@@ -22,12 +22,38 @@ const sceneImages = import.meta.glob<string>("../assets/training/*.webp", {
   query: "?url",
 });
 const stepImages: Partial<Record<number, string>> = {
+  3: "coleta",
+  4: "planejamento",
+  5: "planejamento",
+  6: "faturamento",
+  10: "credito",
+  11: "credito",
+  13: "frota",
+  14: "frota",
   15: "manutencao",
+  16: "motorista",
+  18: "doca",
+  19: "documentacao",
+  20: "doca",
+  21: "coleta",
   22: "carregamento",
   23: "lacre",
+  24: "planejamento",
+  25: "transporte",
   26: "monitoramento",
   27: "contingencia",
+  28: "doca",
+  29: "doca",
+  30: "descarga",
+  31: "entrega",
+  32: "frota",
   33: "comprovante",
+  34: "fechamento",
+  35: "fechamento",
+  36: "faturamento",
+  37: "faturamento",
+  38: "indicadores",
+  39: "indicadores",
 };
 
 const sceneDescriptions: Record<string, string> = {
@@ -43,6 +69,14 @@ const sceneDescriptions: Record<string, string> = {
   monitoramento: "Operadora acompanha a posição dos caminhões",
   contingencia: "Mecânico inspeciona o caminhão com o motorista",
   comprovante: "Recebedora confere o comprovante com o motorista",
+  credito: "Analista revisa contrato e limite de crédito no escritório",
+  frota: "Supervisor avalia caminhões disponíveis no pátio da transportadora",
+  motorista: "Motorista e gestor alinham rota e jornada na cabine",
+  documentacao: "Expedidor confere CT-e, MDF-e e notas fiscais na mesa",
+  doca: "Caminhão manobra com segurança para encostar na doca",
+  descarga: "Equipe descarrega paletes e confere volumes com coletor",
+  faturamento: "Especialista financeiro confere faturas de frete no computador",
+  indicadores: "Equipe logística analisa indicadores e resultados na sala",
 };
 
 // Each legacy step retains its own guidance and checks; only the illustration is shared.

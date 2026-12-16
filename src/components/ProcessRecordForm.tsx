@@ -52,7 +52,8 @@ export function ProcessRecordForm({
       }}
     >
       <span className="eyebrow">{stage.department}</span>
-      <h3>Registro da etapa</h3>
+      <h3>O que registrar nesta etapa</h3>
+      <p className="process-record-guide">{stage.action}</p>
       {(mission.step === 7 || mission.step === 9) && (
         <p>
           Custo calculado:{" "}
@@ -132,6 +133,7 @@ export function ProcessRecordForm({
                 id={`process-${mission.step}-${field.key}`}
                 aria-label={field.label}
                 required={!field.optional}
+                placeholder={field.placeholder}
                 type={field.type === "number" ? "number" : "text"}
                 min={field.min}
                 max={field.max}
@@ -147,7 +149,7 @@ export function ProcessRecordForm({
           </label>
         ))}
         <button className="secondary" type="submit">
-          Salvar registro da etapa
+          Salvar dados da etapa
         </button>
       </fieldset>
       {error && (
@@ -157,8 +159,8 @@ export function ProcessRecordForm({
       )}
       <p role="status">
         {saved || (stored && !dirty)
-          ? "Registro salvo na missão."
-          : "Preencha e salve o registro antes de concluir a etapa."}
+          ? "Dados da etapa salvos. Marque a conferência abaixo para avançar."
+          : "Preencha os campos acima e clique em Salvar dados da etapa antes de avançar."}
       </p>
     </form>
   );

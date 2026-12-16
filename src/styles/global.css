@@ -3824,3 +3824,14 @@ footer .developer-credit {
 .cookie-notice p {
   margin: 0 0 0.75rem;
 }
+
+.process-record-guide {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #415548;
+  background: #f4f8ee;
+  border-left: 3px solid #638c43;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
