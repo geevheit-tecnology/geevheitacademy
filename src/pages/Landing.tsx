@@ -297,25 +297,38 @@ export function Landing() {
           </p>
         </section>
       </main>
-      <footer>
-        <Brand />
-        <p>Preparando pessoas. Movendo conhecimento.</p>
-        <Link to="/app/assinatura">Assinatura e Pix</Link>
-        <a
-          href="https://geevheith-site.vercel.app/"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
-        >
-          Fale Conosco / Contato <MoveUpRight size={13} />
-        </a>
-        {admin && <Link to="/admin">Administração</Link>}
-        <a href="#">Voltar ao topo ↑</a>
-        <small>
-          Simulação educacional. Não representa rastreamento, emissão fiscal ou
-          conformidade legal.
-        </small>
-        <FooterCredit />
+      <footer className="site-footer">
+        <div className="site-footer-top">
+          <div className="site-footer-brand">
+            <Brand />
+            <p>
+              Preparando pessoas. Movendo conhecimento em operações logísticas
+              reais, do comercial ao fechamento financeiro.
+            </p>
+          </div>
+          <nav className="site-footer-links" aria-label="Links do rodapé">
+            <Link to="/manual">Manual de treinamento</Link>
+            <Link to="/ajuda">Central de ajuda</Link>
+            <Link to="/app/assinatura">Assinatura e Pix</Link>
+            <a
+              href="https://geevheith-site.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-external-link"
+            >
+              Fale Conosco <MoveUpRight size={14} />
+            </a>
+            {admin && <Link to="/admin">Administração</Link>}
+            <a href="#">Voltar ao topo ↑</a>
+          </nav>
+        </div>
+        <div className="site-footer-bottom">
+          <small className="site-footer-disclaimer">
+            Simulação educacional. Não representa rastreamento, emissão fiscal
+            ou conformidade legal.
+          </small>
+          <FooterCredit />
+        </div>
       </footer>
     </>
   );

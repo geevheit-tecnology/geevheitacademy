@@ -4,30 +4,28 @@ import { legalLinks, supportEmail } from "../domain/legal";
 export function FooterCredit() {
   return (
     <div className="developer-credit">
-      <p>
-        © 2026 — Desenvolvido por{" "}
+      <div className="developer-credit-main">
+        <span>
+          © 2026 <strong>AcademyLog</strong> · Desenvolvido por{" "}
+          <a
+            href="https://geevheith-site.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="credit-link"
+          >
+            Geevheit
+          </a>
+        </span>
+        <span className="credit-sep" aria-hidden="true">
+          ·
+        </span>
         <a
-          href="https://geevheith-site.vercel.app/"
-          target="_blank"
-          rel="noopener noreferrer"
+          href={`mailto:${supportEmail}`}
           className="credit-link"
         >
-          Geevheit Software Tecnology
+          Suporte: {supportEmail}
         </a>
-        {" · "}
-        <a
-          href="https://geevheith-site.vercel.app/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="credit-link"
-        >
-          Contato & Suporte
-        </a>
-      </p>
-      <p>
-        Geevheit · São Paulo, SP ·{" "}
-        <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
-      </p>
+      </div>
       <nav aria-label="Informações legais" className="legal-links">
         {legalLinks.map(([slug, name]) => (
           <Link key={slug} to={`/${slug}`}>

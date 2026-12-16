@@ -21,6 +21,11 @@ import { Legal } from "./pages/Legal";
 import { legalLinks } from "./domain/legal";
 import { CookieNotice } from "./components/CookieNotice";
 import "./styles/global.css";
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>

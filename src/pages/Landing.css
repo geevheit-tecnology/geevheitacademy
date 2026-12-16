@@ -5,25 +5,48 @@
 .marketing-main .hero h1 {
   max-width: 11ch;
   font-weight: 750;
-  line-height: 1.04;
-  letter-spacing: -0.055em;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
 }
 
 .marketing-main .hero-copy > p {
   font-size: 1.0625rem;
+  line-height: 1.65;
 }
 
 .marketing-main .hero-copy .pill {
   color: #285436;
-  letter-spacing: 0.035em;
+  letter-spacing: 0.03em;
+  font-size: 0.9rem;
+}
+
+.marketing-main .eyebrow {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+
+.marketing-main .section p,
+.marketing-main .feature-grid p,
+.marketing-main .step-grid p,
+.marketing-main .commercial-plan p {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.marketing-main .feature-grid h3,
+.marketing-main .step-grid h3 {
+  font-size: 1.15rem;
+}
+
+.marketing-main small {
   font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .training-ticker {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem clamp(0.75rem, 5vw, 4rem);
+  padding: 0.95rem 0;
   background: #15382b;
   color: #f1f7e7;
   border-block: 1px solid #375b43;
@@ -37,8 +60,8 @@
   mask-image: linear-gradient(
     90deg,
     transparent,
-    black 4%,
-    black 96%,
+    black 5%,
+    black 95%,
     transparent
   );
 }
@@ -46,11 +69,11 @@
 .training-ticker-track {
   display: flex;
   width: max-content;
-  animation: training-ticker-slide 32s linear infinite;
+  animation: training-ticker-slide 34s linear infinite;
 }
 
 .training-ticker:hover .training-ticker-track,
-.training-ticker-track[data-paused="true"] {
+.training-ticker:focus-within .training-ticker-track {
   animation-play-state: paused;
 }
 
@@ -65,8 +88,8 @@
   min-width: 100cqw;
   justify-content: space-around;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0 0.65rem 0 0;
+  gap: 0.75rem;
+  padding: 0 0.75rem 0 0;
   margin: 0;
   list-style: none;
 }
@@ -76,17 +99,18 @@
   align-items: center;
   gap: 0.5rem;
   white-space: nowrap;
-  padding: 0.55rem 0.95rem;
-  border: 1px solid #709471;
+  padding: 0.6rem 1.05rem;
+  border: 1px solid #598261;
   border-radius: 999px;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
 .training-ticker li svg {
   color: #c8e58d;
+  flex: none;
 }
 
-.training-ticker button,
 .training-carousel-header button {
   display: inline-grid;
   flex: none;
@@ -99,6 +123,23 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .marketing-main .hero h1 {
+    max-width: 100%;
+    font-size: clamp(2rem, 8.5vw, 2.5rem);
+  }
+  .marketing-main .hero-copy > p {
+    font-size: 1rem;
+  }
+  .training-ticker li {
+    padding: 0.5rem 0.85rem;
+    font-size: 0.9rem;
+  }
+  .training-carousel-track {
+    grid-auto-columns: min(86%, 20rem);
+  }
 }
 
 .training-carousel {

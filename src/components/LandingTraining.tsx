@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
   ChartNoAxesCombined,
   ChevronLeft,
@@ -7,8 +7,6 @@ import {
   Handshake,
   MapPinned,
   PackageCheck,
-  Pause,
-  Play,
   Truck,
 } from "lucide-react";
 import negotiation from "../assets/training/proposta.webp";
@@ -56,15 +54,13 @@ const scenes = [
 ];
 
 export function TrainingTicker() {
-  const [paused, setPaused] = useState(false);
-
   return (
     <section
       className="training-ticker"
       aria-label="Do comercial ao financeiro"
     >
       <div className="training-ticker-window">
-        <div className="training-ticker-track" data-paused={paused}>
+        <div className="training-ticker-track">
           {[false, true].map((duplicate) => (
             <ul key={String(duplicate)} aria-hidden={duplicate || undefined}>
               {stages.map(({ icon: Icon, label }) => (
@@ -77,13 +73,6 @@ export function TrainingTicker() {
           ))}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => setPaused(!paused)}
-        aria-label={paused ? "Reproduzir faixa" : "Pausar faixa"}
-      >
-        {paused ? <Play size={17} /> : <Pause size={17} />}
-      </button>
     </section>
   );
 }

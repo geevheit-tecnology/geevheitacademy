@@ -146,4 +146,37 @@ describe("trechos e movimento", () => {
       fetchMock.mockRestore();
     }
   });
+  it("aplica rota estimada quando o OSRM dá timeout para não travar o planejamento", async () => {
+    const timeoutError = new Error("signal timed out");
+    timeoutError.name = "TimeoutError";
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(timeoutError);
+    try {
+      const longStops = [
+        {
+          name: "Ipubi",
+          uf: "PE",
+          cityId: 2607307,
+          lat: -7.6519,
+          lng: -40.1489,
+        },
+        {
+          name: "Mogi das Cruzes",
+          uf: "SP",
+          cityId: 3530607,
+          lat: -23.5225,
+          lng: -46.1883,
+        },
+      ];
+      const result = await calculateRoadRoute(longStops, "economica");
+      expect(result.stops).toEqual(longStops);
+      expect(result.legs).toHaveLength(1);
+      expect(result.legs[0].distanceKm).toBeGreaterThan(2000);
+      expect(result.geometry.length).toBeGreaterThanOrEqual(2);
+      expect(routePlanSchema.safeParse(result).success).toBe(true);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
 });

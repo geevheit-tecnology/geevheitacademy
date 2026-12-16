@@ -37,15 +37,18 @@ export function RoutePlanner({
     setBusy(true);
     setMessage("Localizando cidades e calculando o percurso…");
     try {
-      const resolved: RouteStop[] = [];
       for (const stop of stops) {
         if (!stop.cityId) throw Error("Selecione a cidade de todos os pontos.");
-        const known =
-          latestValue.current.routePlan?.stops.find(
-            (s) => s.cityId === stop.cityId,
-          ) ?? sampleStops.find((s) => s.cityId === stop.cityId);
-        resolved.push(known ?? (await locateCity(stop)));
       }
+      const resolved: RouteStop[] = await Promise.all(
+        stops.map((stop) => {
+          const known =
+            latestValue.current.routePlan?.stops.find(
+              (s) => s.cityId === stop.cityId,
+            ) ?? sampleStops.find((s) => s.cityId === stop.cityId);
+          return known ? Promise.resolve(known) : locateCity(stop);
+        }),
+      );
       const plan = await calculateRoadRoute(resolved, latestValue.current.route);
       onChange({
         ...latestValue.current,
