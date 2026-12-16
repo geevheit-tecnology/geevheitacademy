@@ -6,6 +6,7 @@ import {
   auditEntry,
 } from "../../services/adminControl";
 import { db } from "../../services/firebase";
+import { useConfirm } from "../ConfirmDialog";
 export function AdminOverview({
   ownerUid,
   maintenance,
@@ -17,6 +18,7 @@ export function AdminOverview({
   supportEmail: string;
   onMessage: (text: string) => void;
 }) {
+  const confirmDialog = useConfirm();
   const [counts, setCounts] =
     useState<Awaited<ReturnType<typeof adminSummary>>>();
   const [loading, setLoading] = useState(false);
@@ -44,9 +46,13 @@ export function AdminOverview({
     if (!db) return;
     if (
       paused &&
-      !window.confirm(
-        "Pausar os treinamentos dos alunos? Seu acesso de administrador permanece disponível.",
-      )
+      !(await confirmDialog({
+        title: "Pausar treinamentos dos alunos?",
+        description:
+          "Os alunos ficarão temporariamente impedidos de acessar as operações. Seu acesso de administrador permanece disponível.",
+        confirmLabel: "Pausar treinamentos",
+        tone: "warning",
+      }))
     )
       return;
     setLoading(true);

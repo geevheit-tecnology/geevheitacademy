@@ -20,6 +20,7 @@ import { missionRepository } from "./repositories/FirestoreMissionRepository";
 import { Legal } from "./pages/Legal";
 import { legalLinks } from "./domain/legal";
 import { CookieNotice } from "./components/CookieNotice";
+import { ConfirmProvider } from "./components/ConfirmDialog";
 import "./styles/global.css";
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -31,7 +32,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <ServicesProvider repository={missionRepository}>
         <AuthProvider>
-          <Routes>
+          <ConfirmProvider>
+            <Routes>
             <Route path="/" element={<Landing />} />
             {legalLinks.map(([slug]) => <Route key={slug} path={`/${slug}`} element={<Legal page={slug} />} />)}
             <Route path="/login" element={<AuthPage mode="login" />} />
@@ -86,8 +88,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 </main>
               }
             />
-          </Routes>
-          <CookieNotice />
+            </Routes>
+            <CookieNotice />
+          </ConfirmProvider>
         </AuthProvider>
       </ServicesProvider>
     </BrowserRouter>

@@ -2,6 +2,7 @@ import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { useAuth } from "../../features/auth/AuthContext";
+import { useConfirm } from "../../components/ConfirmDialog";
 import { errorMessage } from "../../features/auth/authService";
 import {
   clearHistory,
@@ -11,6 +12,7 @@ import { type WorkspaceContext } from "./shared";
 
 export function HistoryPage() {
   const { user } = useAuth();
+  const confirmDialog = useConfirm();
   const { setMessage } = useOutletContext<WorkspaceContext>();
   const [items, setItems] = useState<DocumentData[]>([]);
   const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData>>();
@@ -68,12 +70,16 @@ export function HistoryPage() {
         <button
           className="danger"
           disabled={busy}
-          onClick={() => {
+          onClick={async () => {
             if (
               user &&
-              confirm(
-                "Apagar todo o histórico resumido? As missões e relatórios serão mantidos.",
-              )
+              (await confirmDialog({
+                title: "Apagar histórico resumido?",
+                description:
+                  "Todo o histórico resumido será removido. As missões e relatórios salvos serão mantidos.",
+                confirmLabel: "Apagar histórico",
+                tone: "danger",
+              }))
             )
               void clearHistory(user.uid)
                 .then(() => {

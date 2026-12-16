@@ -16,6 +16,7 @@ import { useAuth } from "../../features/auth/AuthContext";
 import { currency, useBilling } from "../../services/billing";
 import { db } from "../../services/firebase";
 import { PixQrCode } from "../../components/PixQrCode";
+import { useConfirm } from "../../components/ConfirmDialog";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Clock, ArrowRight } from "lucide-react";
 type PaymentHistory = {
@@ -36,6 +37,7 @@ const paymentLabels: Record<string, string> = {
 
 export function Subscription() {
   const { user } = useAuth();
+  const confirmDialog = useConfirm();
   const {
     config,
     expiresAt,
@@ -189,12 +191,16 @@ export function Subscription() {
         <button
           className="secondary"
           disabled={busy || !!error}
-          onClick={() => {
+          onClick={async () => {
             if (
               canceled ||
-              window.confirm(
-                "Cancelar a assinatura e os pedidos de pagamento pendentes? Seu acesso vigente será mantido até o vencimento.",
-              )
+              (await confirmDialog({
+                title: "Cancelar assinatura?",
+                description:
+                  "Os pedidos de pagamento pendentes serão cancelados. Seu acesso vigente continua ativo até o vencimento.",
+                confirmLabel: "Cancelar assinatura",
+                tone: "warning",
+              }))
             )
               void changeCancellation(!canceled);
           }}

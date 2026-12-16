@@ -14,6 +14,7 @@ import {
   type StudentAccount,
 } from "../../services/adminControl";
 import { UserCog, Trash2, Edit3 } from "lucide-react";
+import { useConfirm } from "../ConfirmDialog";
 const date = (value: number) =>
   value ? new Date(value).toLocaleString("pt-BR") : "Não disponível";
 export function AdminStudents({
@@ -23,6 +24,7 @@ export function AdminStudents({
   ownerUid: string;
   onMessage: (text: string) => void;
 }) {
+  const confirmDialog = useConfirm();
   const [students, setStudents] = useState<StudentAccount[]>([]);
   const [cursor, setCursor] = useState<QueryDocumentSnapshot<DocumentData>>();
   const [more, setMore] = useState(false);
@@ -91,7 +93,12 @@ export function AdminStudents({
   ) {
     if (
       action === "block" &&
-      !window.confirm(`Bloquear o acesso aos treinamentos de ${student.email}?`)
+      !(await confirmDialog({
+        title: "Bloquear acesso do aluno?",
+        description: `O aluno ${student.email} não poderá acessar os treinamentos até ser desbloqueado.`,
+        confirmLabel: "Bloquear aluno",
+        tone: "danger",
+      }))
     )
       return;
     setBusy(true);
@@ -406,9 +413,12 @@ export function AdminStudents({
                 onSubmit={async (e) => {
                   e.preventDefault();
                   if (
-                    !window.confirm(
-                      `ATENÇÃO: Confirma a exclusão definitiva do aluno "${student.name}" (${student.email})? Esta ação não pode ser desfeita.`
-                    )
+                    !(await confirmDialog({
+                      title: "Excluir aluno definitivamente?",
+                      description: `Confirma a exclusão definitiva de "${student.name}" (${student.email})? Esta ação não pode ser desfeita.`,
+                      confirmLabel: "Excluir aluno",
+                      tone: "danger",
+                    }))
                   )
                     return;
                   setBusy(true);

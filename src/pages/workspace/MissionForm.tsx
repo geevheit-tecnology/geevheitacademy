@@ -5,6 +5,7 @@ import {
   type TrainingMode,
 } from "../../domain/training";
 import { RoutePlanner } from "../../components/RoutePlanner";
+import { useConfirm } from "../../components/ConfirmDialog";
 import { useMissionRepository } from "../../services/ServicesContext";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -108,6 +109,7 @@ function toMissionInput(draft: FormDraft): MissionInput {
 
 export function MissionForm({ settings = false }: { settings?: boolean }) {
   const { user } = useAuth();
+  const confirmDialog = useConfirm();
   const missionRepository = useMissionRepository();
   const navigate = useNavigate();
   const { setMessage, reload, assignedTrack } =
@@ -375,11 +377,15 @@ export function MissionForm({ settings = false }: { settings?: boolean }) {
             <button
               type="button"
               className="secondary"
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    "Restaurar os valores padrão? Clique em Salvar para sincronizar.",
-                  )
+                  await confirmDialog({
+                    title: "Restaurar valores padrão?",
+                    description:
+                      "Os parâmetros voltarão ao padrão inicial. Clique em Salvar preferências depois para sincronizar.",
+                    confirmLabel: "Restaurar padrões",
+                    tone: "default",
+                  })
                 ) {
                   editedRef.current = true;
                   setFormError("");

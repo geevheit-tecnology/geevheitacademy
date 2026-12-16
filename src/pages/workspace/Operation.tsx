@@ -17,6 +17,7 @@ import { StageGuide } from "../../components/StageGuide";
 import { ProcessScene } from "../../components/ProcessScene";
 import { OperationDesk } from "../../components/OperationDesk";
 import { JourneyControls } from "../../components/JourneyControls";
+import { useConfirm } from "../../components/ConfirmDialog";
 import {
   AlertTriangle,
   ArrowRight,
@@ -61,6 +62,7 @@ import { Metric, money, type WorkspaceContext } from "./shared";
 
 export function Operation() {
   const { user } = useAuth();
+  const confirmDialog = useConfirm();
   const missionRepository = useMissionRepository();
   const { setMessage, reload } = useOutletContext<WorkspaceContext>();
   const location = useLocation();
@@ -122,13 +124,15 @@ export function Operation() {
     }
   }
   async function remove() {
-    if (
-      !user ||
-      !confirm(
-        "Apagar esta missão e seus resultados? Esta ação não pode ser desfeita.",
-      )
-    )
-      return;
+    if (!user) return;
+    const confirmed = await confirmDialog({
+      title: "Apagar missão?",
+      description:
+        "Esta missão e todos os seus resultados serão removidos definitivamente. Esta ação não pode ser desfeita.",
+      confirmLabel: "Apagar missão",
+      tone: "danger",
+    });
+    if (!confirmed) return;
     try {
       await missionRepository.remove(user.uid, id);
       clearDraft();
@@ -172,9 +176,15 @@ export function Operation() {
             Reenviar rascunho
           </button>
           <button
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm("Descartar alteração local e usar a versão da nuvem?")
+                await confirmDialog({
+                  title: "Descartar rascunho local?",
+                  description:
+                    "A alteração salva neste navegador será descartada e a versão da nuvem será mantida.",
+                  confirmLabel: "Descartar rascunho",
+                  tone: "warning",
+                })
               ) {
                 clearDraft();
               }
@@ -236,11 +246,15 @@ export function Operation() {
                       className="secondary"
                       key={step}
                       disabled={busy || !!pending}
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          confirm(
-                            "Retornar a esta etapa? Os registros posteriores precisarão ser refeitos, mantendo as ocorrências e seus impactos.",
-                          )
+                          await confirmDialog({
+                            title: "Retornar para esta etapa?",
+                            description:
+                              "Os registros posteriores precisarão ser refeitos, mantendo as ocorrências e seus impactos.",
+                            confirmLabel: "Retornar etapa",
+                            tone: "warning",
+                          })
                         )
                           void save(reopenPlanning(m, step));
                       }}
@@ -719,11 +733,15 @@ export function Operation() {
         <Link to="/app/nova">Criar nova missão</Link>
         <button
           disabled={busy || m.completed || !!pending}
-          onClick={() => {
+          onClick={async () => {
             if (
-              confirm(
-                "Reiniciar etapas e ocorrências? Os parâmetros serão mantidos.",
-              )
+              await confirmDialog({
+                title: "Reiniciar missão atual?",
+                description:
+                  "Todas as etapas e ocorrências serão zeradas, mantendo os parâmetros iniciais da operação.",
+                confirmLabel: "Reiniciar missão",
+                tone: "warning",
+              })
             )
               void save({
                 ...m,
